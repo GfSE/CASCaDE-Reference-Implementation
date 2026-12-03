@@ -10,13 +10,13 @@
       <documentation>A subgraph transformed form input data is first mapped to the CASCaRA Ontology, checked by schema and constraints and then integrated in the global [[Graph]].</documentation>
     </element>
     <element xsi:type="archimate:BusinessObject" name="CASCaRA Graph" id="id-44d4536c6640442fb85e76b864d188c1">
-      <documentation>The global CASCaRA Graph integrating partial information from different sources. It complies with the [CASCARA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
+      <documentation>The global CASCaRA Graph integrating partial information from different sources. It complies with the [CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
     </element>
     <element xsi:type="archimate:BusinessObject" name="Partial Information" id="id-916cd771f88d4929868c23d366e576c3">
       <documentation>Source data formatted by/for various authoring tools such as System Engineering Modeling Tools, Mechanical or Electrical CAD Tools. All are partial information concerning the same product and shall be analyzed and used in a common context.</documentation>
     </element>
     <element xsi:type="archimate:BusinessFunction" name="Create CASCaRA Subgraph" id="id-45752fb8cffb46c6a1e39926b7e1d0ac">
-      <documentation>Input information as provided by various authoring tools often comes in hierarchical order. Whatever the input format is, it is transformed to a subgraph complying with the [CASCARA Metamodel](https://product-information-graph.org/doc/metamodel/latest/). &#xD;
+      <documentation>Input information as provided by various authoring tools often comes in hierarchical order. Whatever the input format is, it is transformed to a subgraph complying with the [CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/). &#xD;
 - *Two-step Transformation*: The original title of the classes is maintained and mapped to the CASCaRA Ontology in the next step.&#xD;
 - &quot;One-step Transformation&quot;: In addition to the syntactical transformation the class titles are mapped to the CASCaRA Ontology. In that case transformations depend on the ontology and must be uddated if the ontology evolves.&#xD;
 &#xD;
@@ -32,7 +32,7 @@ Further [CASCaRA Transformations](https://github.com/GfSE/CASCaDE-Transformation
       <documentation>All class names (Enumeration, Entity, Relationship, Property and Link) are mapped to a matching concept of the Multi-Vocabulary-Facility (MVF). Those MVF concepts correspond to the classes of the CASCaRA Ontology. If the name of a class in the imported partial information is a synonym of a concept, the latter is assumed as title for use in the global graph.</documentation>
     </element>
     <element xsi:type="archimate:BusinessObject" name="CASCaRA Subgraph" id="id-d9a74c4574104e0aa9a096cb820d4c2b">
-      <documentation>The partial graph resulting from the syntactical transformation of the original [[Partial Information]].  It complies with the [CASCARA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
+      <documentation>The partial graph resulting from the syntactical transformation of the original [[Partial Information]].  It complies with the [CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
     </element>
     <element xsi:type="archimate:BusinessFunction" name="Select Subgraph from Graph" id="id-3355282b31da4108b7913a445533d03b"/>
     <element xsi:type="archimate:BusinessFunction" name="Emit File" id="id-433a131beafd4427a388475204dc65e9">
@@ -48,7 +48,7 @@ Further [CASCaRA Transformations](https://github.com/GfSE/CASCaDE-Transformation
       <documentation>Information of a selected subgraph transformed to a human-readable document, for example in XHTML, DOCX, ODT or ePUB format.</documentation>
     </element>
     <element xsi:type="archimate:BusinessProcess" name="CASCaRA Import Process" id="id-f1b9e2304a4a4f5db26510b5be955542">
-      <documentation>The process to integrate [[Partial Information]] to a [[CASCaRA Graph]]. It entails transforming the source data to a subgraph following the[CASCARA Metamodel](https://product-information-graph.org/doc/metamodel/latest/), matching class names with the ontology and finally weaving the subgraph into the global graph.</documentation>
+      <documentation>The process to integrate [[Partial Information]] to a [[CASCaRA Graph]]. It entails transforming the source data to a subgraph following the[CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/), matching class names with the ontology and finally weaving the subgraph into the global graph.</documentation>
     </element>
     <element xsi:type="archimate:BusinessFunction" name="Query Graph in Natural Language" id="id-64d00194be1f4e668b327797137ce0a0"/>
     <element xsi:type="archimate:BusinessProcess" name="CASCaRA Export Process" id="id-3e4629cc620e4720bf5e70e3518db625">
@@ -197,7 +197,7 @@ The fact that the ReqIF Implementation Guideline proposes certain attribute name
       <documentation>The data for the Multi-Vocabulary-Facility (MVF). It contains multiple vocabularies in domain and national languages plus standardized terms called 'concepts' with their synonym and antonym relationships. The concepts correspond to the classes of the CASCaRA Ontology. The relationships can be used for any-to-cas matching as well as the inverse.</documentation>
     </element>
     <element xsi:type="archimate:DataObject" name="Composite Graph" id="id-b1ab44daf02143058e79c70a1c1ef78d">
-      <documentation>The global CASCaRA Graph integrating partial information from different sources. It complies with the [CASCARA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
+      <documentation>The global CASCaRA Graph integrating partial information from different sources. It complies with the [CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
     </element>
     <element xsi:type="archimate:DataObject" name="data.cas.jsonld" id="id-fcb0615e1c1c4102a3e1f663da66d1a3">
       <documentation>Input data in XML format. A pattern compatible with the CASCaRA Metamodel is assumed. More precisely: It must comply with the [CASCaRA JSON-LD Schemata](https://product-information-graph.org/schema/latest/jsonld/).&#xD;
@@ -222,10 +222,10 @@ See example files:&#xD;
       <documentation>The final subgraph is integrated in the global [[Graph]], so that data from different sources in various formats can be analysed in a common context. It is used for display, exchange and reference by other applications including AI agents.</documentation>
     </element>
     <element xsi:type="archimate:ApplicationFunction" name="Check CASCaRA JSON Schema" id="id-de8f60557d7546dea886c485e70356a2">
-      <documentation>The subgraph with assigned ontology classes is checked to comply with the [CASCARA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
+      <documentation>The subgraph with assigned ontology classes is checked to comply with the [CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
     </element>
     <element xsi:type="archimate:ApplicationFunction" name="Globalize Term" id="id-51c8a62756054cb683e5421cc95dbfc0">
-      <documentation>Class titles (Enumeration, Entity, Relationship, Property and Link) of a sub-graph compliant with the [CASCARA Metamodel](https://product-information-graph.org/doc/metamodel/latest/) are mapped to the concepts of the CASCaRA Ontology using a [[MVF Engine]] via synonyms and antonyms defined in [[any-to-cas.mvf]]. Antonyms are only considered in case of a Relationship and in this case the direction of the relationship is reversed.&#xD;
+      <documentation>Class titles (Enumeration, Entity, Relationship, Property and Link) of a sub-graph compliant with the [CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/) are mapped to the concepts of the CASCaRA Ontology using a [[MVF Engine]] via synonyms and antonyms defined in [[any-to-cas.mvf]]. Antonyms are only considered in case of a Relationship and in this case the direction of the relationship is reversed.&#xD;
 &#xD;
 Details:&#xD;
 - The matching ontology concept  is assigned to 'globalTitle'.&#xD;
@@ -266,7 +266,7 @@ See example files:&#xD;
     </element>
     <element xsi:type="archimate:DataObject" name="Configuration Data" id="id-76628f8d35584600ae79bf6736092854"/>
     <element xsi:type="archimate:DataObject" name="any-to-cas.sparql" id="id-ae946a9cbb0549f7826d3032ff5bf031">
-      <documentation>A set of SPARQL Protocol and RDF Query Language queries to extract relevant information from RDF data having a pattern conforming with the [CASCARA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
+      <documentation>A set of SPARQL Protocol and RDF Query Language queries to extract relevant information from RDF data having a pattern conforming with the [CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/).</documentation>
     </element>
     <element xsi:type="archimate:ApplicationFunction" name="Check CASCaRA XML Schema" id="id-77c086d455e64fb48357a98acb27515e">
       <documentation>Check input data with the CASCaRA XML Schemata.</documentation>
@@ -275,7 +275,7 @@ See example files:&#xD;
       <documentation>An engine checking a JSON or JSON-LD data set using [JSON Schema](https://json-schema.org/) declarations per CASCaRA Metamodel item type, see [[itemType.json]].</documentation>
     </element>
     <element xsi:type="archimate:DataObject" name="itemType.json" id="id-e8ef41a3f818434186a124807e2fe514">
-      <documentation>[JSON Schema](https://json-schema.org/) declaration per [CASCARA Metamodel](https://product-information-graph.org/doc/metamodel/latest/) item type, i.e. every block on the metamodel diagram. The latest CASCaRA schema files are published [here](https://product-information-graph.org/schema/latest/jsonld/). The web-service is CORS enabled, thus the schema files can be retrieved from any other web domain.</documentation>
+      <documentation>[JSON Schema](https://json-schema.org/) declaration per [CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/) item type, i.e. every block on the metamodel diagram. The latest CASCaRA schema files are published [here](https://product-information-graph.org/schema/latest/jsonld/). The web-service is CORS enabled, thus the schema files can be retrieved from any other web domain.</documentation>
     </element>
     <element xsi:type="archimate:ApplicationComponent" name="CASCaRA Server" id="id-428f0ce997ed4df3977e87919d3df832">
       <documentation>A server-side IT application that may serve as a collaboration hub along the product lifecycle and as a standardized knowledge base for AI. Integrated product information is shared as a graph with create, read, update and delete function for individual nodes (entities) and edges (relationships) as well as packages containing a certain sub-graph. The [CASCaRA Metamodel](https://product-information-graph.org/doc/metamodel/latest/) defines the graph structure. Import formats are .cas.ttl, .cas.jsonld and .cas.xml. Any .xml file can be imported, if a XSL stylesheet is provided for transformation to .cas.xml. Export formats are .cas.ttl, .cas.jsonld, .cas.xml and .html.</documentation>

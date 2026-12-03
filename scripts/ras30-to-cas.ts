@@ -9,12 +9,12 @@
  * ---------------------------------------
  * Transforms the RAS 3.0 UML class model (see
  * design/RAS_30_Tramsformation/Specification/RAS30_UML_Class_Diagram_Detailed.puml)
- * into CASCaRA type definitions (cas:Entity, cas:Property, cas:Link) as a
- * JSON-LD document (@context + @graph).
+ * into CASCaRA type definitions as a JSON-LD document (@context + @graph).
+ * The RAS Entity, Relationship, Property and Link bases specialize the corresponding
+ * semantic infrastructure types; generated RAS definitions specialize those bases.
  *
- * This is a type-level (schema) transformation only. A separate, later
- * transformation will convert RAS 3.0 data instances into a CASCaRA graph
- * (cas:anEntity / cas:aRelationship instances) using the types produced here.
+ * This is a type-level transformation. The RAS importer separately transforms
+ * data instances using the resulting type definitions.
  *
  * This document references (but does not copy) the meta-model types cas:Manifest-RAS30
  * (a subtype of cas:Package), cas:Entity, cas:Property and cas:Link defined in
@@ -27,7 +27,8 @@
  * - Every primitive UML attribute   -> cas:Property (referenced via cas:enumeratedProperty)
  * - Every UML composition (*--)     -> cas:Link (referenced via cas:enumeratedTargetLink,
  *                                      with cas:enumeratedEndpoint pointing to the target Entity)
- * - Every UML generalization        -> cas:specializes (not present in RAS 3.0 v1, supported for future use)
+ * - Generated RAS definitions specialize the corresponding ras30: base class.
+ * - The current UML model does not define Relationship subclasses.
  *
  * Run with: npm run generate:ras30-types
  * The generated document is validated against the JSON-LD schemas after writing.
@@ -260,6 +261,7 @@ function transformAttributeToProperty(cls: IUmlClass, attr: IAttribute): Record<
         '@id': propertyId(cls.name, attr.name),
         '@type': 'owl:DatatypeProperty',
         'cas:itemType': { '@id': 'cas:Property' },
+        'cas:specializes': { '@id': 'ras30:Property' },
         'dcterms:title': titleValue(attr.name),
         'sh:datatype': { '@id': attr.datatype },
         'sh:minCount': minCount
@@ -275,6 +277,7 @@ function transformCompositionToLink(cls: IUmlClass, comp: IComposition): Record<
         '@id': linkId(cls.name, comp.name),
         '@type': 'owl:ObjectProperty',
         'cas:itemType': { '@id': 'cas:Link' },
+        'cas:specializes': { '@id': 'ras30:Link' },
         'dcterms:title': titleValue(comp.name),
         'cas:enumeratedEndpoint': [{ '@id': entityId(comp.target) }],
         'sh:minCount': minCount
@@ -289,20 +292,33 @@ function transformClassToEntity(cls: IUmlClass): Record<string, unknown> {
         '@id': entityId(cls.name),
         '@type': 'owl:Class',
         'cas:itemType': { '@id': 'cas:Entity' },
+        'cas:specializes': { '@id': 'ras30:Entity' },
         'dcterms:title': titleValue(cls.name)
     };
     if (cls.description) item['skos:definition'] = titleValue(cls.description);
     if (cls.attributes.length > 0) {
         item['cas:enumeratedProperty'] = cls.attributes.map(a => ({ '@id': propertyId(cls.name, a.name) }));
     }
-    if (cls.compositions.length > 0) {
-        item['cas:enumeratedTargetLink'] = cls.compositions.map(c => ({ '@id': linkId(cls.name, c.name) }));
-    }
+    const targetLinks = cls.compositions.map(c => ({ '@id': linkId(cls.name, c.name) }));
+    if (cls.name === 'Ras30core') targetLinks.push({ '@id': 'cas:lists' });
+    if (targetLinks.length > 0) item['cas:enumeratedTargetLink'] = targetLinks;
     return item;
 }
 
-function transformRas30TypesToCascara(classes: IUmlClass[]): Record<string, unknown> {
-    const graph: Record<string, unknown>[] = [];
+export function transformRas30TypesToCascara(classes: IUmlClass[] = RAS30_CLASSES): Record<string, unknown> {
+    const graph: Record<string, unknown>[] = [
+        { '@id': 'ras30:Entity', '@type': 'owl:Class', 'cas:itemType': { '@id': 'cas:Entity' },
+            'cas:specializes': { '@id': 'cas:Entity' }, 'dcterms:title': titleValue('RAS Entity'),
+            'cas:enumeratedProperty': [], 'cas:enumeratedTargetLink': [] },
+        { '@id': 'ras30:Relationship', '@type': 'owl:Class', 'cas:itemType': { '@id': 'cas:Relationship' },
+            'cas:specializes': { '@id': 'cas:Relationship' }, 'dcterms:title': titleValue('RAS Relationship') },
+        { '@id': 'ras30:Property', '@type': 'owl:DatatypeProperty', 'cas:itemType': { '@id': 'cas:Property' },
+            'cas:specializes': { '@id': 'cas:Property' }, 'dcterms:title': titleValue('RAS Property'),
+            'sh:datatype': { '@id': 'xs:anyType' } },
+        { '@id': 'ras30:Link', '@type': 'owl:ObjectProperty', 'cas:itemType': { '@id': 'cas:Link' },
+            'cas:specializes': { '@id': 'cas:Link' }, 'dcterms:title': titleValue('RAS Link'),
+            'cas:enumeratedEndpoint': [{ '@id': 'cas:Entity' }, { '@id': 'cas:Relationship' }] }
+    ];
 
     for (const cls of classes) {
         graph.push(transformClassToEntity(cls));
@@ -360,6 +376,7 @@ function validateGeneratedFile(docPath: string): boolean {
     }
 
     const validateEntity = ajv.getSchema(entitySchema.$id)!;
+    const validateRelationship = ajv.getSchema(readSchema('Relationship').$id)!;
     const validateProperty = ajv.getSchema(propertySchema.$id)!;
     const validateLink = ajv.getSchema(linkSchema.$id)!;
     const validatePackage = ajv.compile(packageSchema);
@@ -375,6 +392,7 @@ function validateGeneratedFile(docPath: string): boolean {
         const itemType = item['cas:itemType']?.['@id'];
         let validate;
         if (itemType === 'cas:Entity') validate = validateEntity;
+        else if (itemType === 'cas:Relationship') validate = validateRelationship;
         else if (itemType === 'cas:Property') validate = validateProperty;
         else if (itemType === 'cas:Link') validate = validateLink;
         else {
@@ -416,9 +434,11 @@ function main() {
     if (!validateGeneratedFile(outputFile)) process.exitCode = 1;
 }
 
-try {
-    main();
-} catch (error) {
-    console.error('RAS 3.0 type generation or validation failed:', error);
-    process.exitCode = 1;
+if (require.main === module) {
+    try {
+        main();
+    } catch (error) {
+        console.error('RAS 3.0 type generation or validation failed:', error);
+        process.exitCode = 1;
+    }
 }

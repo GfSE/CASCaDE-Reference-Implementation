@@ -98,11 +98,12 @@
 <script lang="ts">
     import { DEF } from '@cascara/common/lib/definitions';
     import { Options, Vue } from 'vue-class-component';
-    import { TPigItem, APackage } from '@cascara/common/schema/pig/ts/pig-metaclasses';
     import { ItemCache } from '@/stores/item-cache';
-    import { AssetCache } from '@/stores/asset-cache';
+    import { IAsset } from '@/stores/asset-cache';
     import { Msg, IRsp, LOG } from '@cascara/common/lib/messages';
+    import { ImportOptions } from '@cascara/common/import/import-options';
     import { ImportConfig } from '@/plugins/import/import-config';
+    import { commitImport } from '@/plugins/import/import-transaction';
 
     /**
      * Generic import dialog, driven by a format-specific ImportConfig (see import-config.ts).
@@ -176,64 +177,17 @@
                 this.successMessage = '';
 
                 try {
-                    // 'Replace' fully replaces the item cache; the asset cache (images, etc.
-                    // extracted from a ZIP alongside the payload) must be cleared as well,
-                    // otherwise stale/orphaned assets from a previous import would linger.
-                    // This MUST happen before importAllFiles(), since the importers persist
-                    // newly extracted assets to AssetCache as part of the import itself -
-                    // clearing afterwards would wipe out the very assets just imported.
-                    // Only done for 'replace' (not 'update'), so updating with a new/changed
-                    // package does not wipe out images still referenced by previously
-                    // imported (and still cached) packages.
-                    if (mode === 'replace') {
-                        await AssetCache().clear();
-                    }
-
-                    // Import all files (outer loop) and all ZIP entries within each file (inner loop,
-                    // handled inside the importer itself); results are one entry per imported package.
-                    const results = await this.importAllFiles();
-
-                    // Separate successful and failed imports
-                    // @ToDo: results with 603 status (partial success) should be handled separately, but for now we treat them as failures:
-                    const successful = results.filter((r: IRsp<unknown>) => r.ok);
-                    const failed = results.filter((r: IRsp<unknown>) => !r.ok);
-                    this.logFailedImports(failed);
-
-                    const cache = ItemCache();
-                    if (successful.length > 0) {
-                        // Store each package in the cache sequentially: the first package uses the
-                        // mode selected via the clicked button ('replace' or 'update'), every
-                        // following package is merged via 'update' so it doesn't wipe out packages
-                        // already written to the cache during this same import operation.
-                        let allPersisted = true;
-                        for (let i = 0; i < successful.length; i++) {
-                            const items = successful[i].response as TPigItem[];
-                            // LOG.debug('Imported items:', items);
-                            const cacheMode = i === 0 ? mode : 'update';
-                            const persisted = cacheMode === 'update'
-                                ? await cache.update(items)
-                                : await cache.replace(items);
-                            allPersisted = allPersisted && persisted;
-                        }
-
-                        if (allPersisted) {
-                            const action = mode === 'update' ? 'updated' : 'imported';
-                            this.successMessage = `Successfully ${action} ${successful.length} of ${results.length} package(s)`;
-                        } else {
-                            this.errorMessages = ['Warning: imported data could not be persisted to browser storage (IndexedDB). It may be lost after closing the browser tab.'];
-                        }
-
-                        // Navigate to the document viewing page after short delay
-                        setTimeout(async () => {
-                            await this.$router.push({ name: 'Document' });
-                            this.dialog = false;
-                            this.onCancel();
-                        }, DEF.timeBetweenPages);
-                    }
-                    else if (mode === 'replace' /* && failed.length > 0 */) {
-                        // If all imports failed, clear the cache to avoid leaving stale data behind
-                        await cache.clear();
-                    }
+                    const assets: IAsset[] = [];
+                    const options: ImportOptions = { deferConstraints: true, stageAssets: batch => assets.push(...batch) };
+                    const results = await this.importAllFiles(options);
+                    const count = await commitImport(results, assets, mode);
+                    const action = mode === 'update' ? 'updated' : 'imported';
+                    this.successMessage = `Successfully ${action} ${count} package(s)`;
+                    setTimeout(async () => {
+                        await this.$router.push({ name: 'Document' });
+                        this.dialog = false;
+                        this.onCancel();
+                    }, DEF.timeBetweenPages);
 
                 } catch (error: any) {
                     this.errorMessages = [`Import failed: ${error?.message || String(error)}`];
@@ -250,13 +204,14 @@
              * (inner loop, handled inside the format-specific importer).
              * Returns a flattened array of IRsp results, one per imported package.
              */
-            async importAllFiles(): Promise<IRsp<unknown>[]> {
+            async importAllFiles(options: ImportOptions): Promise<IRsp<unknown>[]> {
                 const results: IRsp<unknown>[] = [];
 
                 for (const file of this.selectedFiles) {
                     try {
-                        const rspList = await (this.config as ImportConfig).importFn(file, this.selectedAuxiliaryFile);
-                        results.push(...rspList);
+                        const rspList = await (this.config as ImportConfig).importFn(file, this.selectedAuxiliaryFile, options);
+                        if (!rspList.length) results.push(Msg.create(600, `${file.name}: No packages were found.`));
+                        else results.push(...rspList);
                     } catch (error: any) {
                         // Convert exception to IRsp format
                         results.push(Msg.create(600, `${file.name}: ${error?.message || String(error)}`));

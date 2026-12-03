@@ -23,7 +23,7 @@ export interface IHostedOntology {
 }
 
 const CAS_DOMAIN = 'http://product-information-graph.org/';
-const CAS_VERSION = '2026-07-20';
+const CAS_VERSION = '2026-11-25';
 const CAS_NS = 'cas:';
 const DCMI_NS = 'dcterms:';
 

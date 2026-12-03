@@ -14,6 +14,7 @@
  *   (.reqifz/.reqif.zip, .fmu, .cas.jsonld.zip, .cas.xml.zip)
  */
 
+import 'fake-indexeddb/auto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -193,17 +194,7 @@ describe('Importers unpack zipped input files', () => {
      * (b) stores them into AssetCache under their relative filename,
      * so they can be retrieved later.
      *
-     * Limitation: this spec file runs under Jest's 'node' testEnvironment, so
-     * there is no real IndexedDB. The test therefore only exercises the
-     * AssetCache's in-memory state (via PLI.setAssets()/AssetCache().update(),
-     * gated behind a locally-stubbed PLI.isBrowserEnv()) and does NOT verify
-     * that assets actually survive a save-to/load-from IndexedDB round-trip.
-     * Whether the underlying IndexedDB persistence works correctly is
-     * considered secondary here and is out of scope for this test case.
-     *
-     * Notice: Running this test in a npm/jest enviromnent causes twice a
-     * console.error() message from AssetCache.saveToStorage() because IndexedDB 
-     * is not available. This is expected and does not indicate a test failure.
+     * IndexedDB is provided by fake-indexeddb in the Node test environment.
      */
     it('JsonldImporter extracts a package with an entity description containing img/object tags and persists its images to AssetCache', async () => {
         // Reuse the Pinia instance created in beforeAll(); just ensure the
@@ -228,11 +219,7 @@ describe('Importers unpack zipped input files', () => {
         // PLI.setAssets()/getAssets() only persist to/read from AssetCache when
         // PLI.isBrowserEnv() is true (i.e. 'window'/'document' are defined);
         // this spec file runs under Jest's 'node' testEnvironment, so stub
-        // minimal globals - scoped to this test only - to exercise the
-        // AssetCache persistence path below. 'indexedDB' remains undefined, so
-        // AssetCache's IndexedDB-backed saveToStorage() call will fail and log
-        // an error - that's fine, since AssetCache.update() still keeps the
-        // assets in memory regardless of whether persistence succeeded.
+        // minimal globals scoped to this test to exercise asset persistence.
         const globals = globalThis as Record<string, unknown>;
         globals.window = globalThis;
         globals.document = {};
@@ -244,9 +231,7 @@ describe('Importers unpack zipped input files', () => {
             expect((rsp.response as unknown[]).length).toBeGreaterThan(0);
 
             // The two image files referenced by the entity's description should
-            // now be retrievable from the asset cache, keyed by their relative
-            // filename; read the in-memory state directly, since AssetCache().get()
-            // would otherwise try (and fail) to reload from IndexedDB first:
+            // now be retrievable from the asset cache, keyed by their relative filename:
             const assets = AssetCache().assets;
             expect(assets.length).toBe(2);
 
@@ -263,6 +248,19 @@ describe('Importers unpack zipped input files', () => {
             delete globals.window;
             delete globals.document;
         }
+    });
+
+    it('stages ZIP assets without publishing them during parsing', async () => {
+        await AssetCache().clear();
+        const zipPath = path.resolve(__dirname, '../data/JSON-LD/other/Requirement-with-Image-Testcase.cas.jsonld.zip');
+        const staged: import('../src/stores/asset-cache').IAsset[] = [];
+        const results = await JsonldImporter.import(zipPath, {
+            deferConstraints: true,
+            stageAssets: assets => staged.push(...assets)
+        });
+        expect(results.every(result => result.ok)).toBe(true);
+        expect(staged.map(asset => asset.filename).sort()).toEqual(['images/circle.svg', 'images/enso-m.png']);
+        expect(AssetCache().assets).toHaveLength(0);
     });
 
     it('JsonldImporter reports an error for a ZIP archive without a .cas.jsonld entry', async () => {

@@ -1,0 +1,57 @@
+{
+  "identityAndIntent": {
+    "assetId": {
+      "idValue": "urn:reqif:MDReqIF_1712564283242_49849_0",
+      "idScheme": "URI"
+    },
+    "name": {
+      "title": "Mars Rover Gen-4 – Requirements Specification",
+      "shortName": ["MarsRover-REQ", "MR-REQ"],
+      "language": "en"
+    },
+    "descriptionPurpose": {
+      "summary": "Requirements baseline for the Mars Rover Gen-4: 65 requirements in 2 trees (technical and legal), exported via ReqIF.",
+      "details": "## Source\n- DDP project: `urn:ddp:project:MarsRover`\n- Imported graph: `urn:ddp:imported:Mars-Rover-Requirements.rdf` (ReqIF export `MDReqIF_1712564283242_49849_0`, also referenced from `Mars-Rover-SysML.rdf`)\n- Hierarchy relation: `Requirement_partOf_Requirement` (CASCaRA ProductArchitecture)\n\n## Structure (65 requirements, 2 root nodes)\n### 2 Technical requirements – 61 nodes, 4 levels (1 / 9 / 40 / 11)\n| Chapter | Topic | Sub-requirements |\n|---|---|---|\n| 2.1 | Structure | Head (Position, Function), Body, Suspension, Traction Unit |\n| 2.2 | Power Supply | External / Internal supply (Energy Storage, Available Power), Re-Charging, Energy Management, Electrical Values (Motor Voltage, Encoder Voltage) |\n| 2.3 | Motion | Max/Min Speed, Obstacles (bogie deformation, plastic deformation), Slopes, Ground Contact, Electric Drive, Start Driving, Distance, Stopping, Hill Holding, Steering, Driving Direction, Navigate (Detect Obstacles, Map Data, Prevent Obstacles) |\n| 2.4 | Remote Control | Speed Control, Steering, Control Priority |\n| 2.5 | Optical Feedback | LED |\n| 2.6 | Max Mass | Total mass ≤ 12 kg; Rover Mass; Payload |\n| 2.7 | Mars Rover Capabilities | Communication, Information Storage, Sample Storage, Unloading |\n| 2.8 | Landing on Mars | Temperatures, Deceleration, Speed, Orientation |\n| 2.9 | Operating on Mars | Atmosphere, Gravity, Temperatures, Radiation |\n\n### Legal requirements – 4 nodes, 2 levels (1 / 3)\n- Legal safety requirements manufacturing\n- Legal safety requirement testing\n- Legal ergonomy requirements manufacturing\n\n## Traceability (digital thread)\nRequirements are linked to SysML functions (`Function_satisfies_Requirement`, e.g. 2.6 Max Mass ← Function *Mars Rover*) and to system components (`SystemComponent_fulfils_Requirement`).\n\n## Provenance notes\n- Element IDs are MagicDraw/Cameo IDs; embedded timestamps range from 2019-04-04 (oldest) to 2024-03-11 (newest); ReqIF export timestamp 2024-04-08T08:18:03Z.\n- DDP holds no owner, licence, version or lifecycle data for this asset – those fields are placeholders (see `TODO`).",
+      "intendedUse": "Reference requirements baseline for design, verification and traceability of the Mars Rover Gen-4 (requirements → functions → components) in the DDP digital thread."
+    }
+  },
+  "stewardshipAndAccess": {
+    "maintainerOrganisation": {
+      "orgName": "TODO – maintaining organisation (not recorded in DDP)"
+    },
+    "contact": {
+      "contactName": "TODO – requirements owner (not recorded in DDP)",
+      "contactUri": "mailto:requirements-owner@example.invalid"
+    },
+    "license": {
+      "spdxIdentifier": "NOASSERTION"
+    },
+    "accessLocation": {
+      "primaryUri": "urn:ddp:imported:Mars-Rover-Requirements.rdf",
+      "mirrorUris": [
+        "urn:ddp:imported:Mars-Rover-SysML.rdf",
+        "urn:ddp:project:MarsRover"
+      ]
+    }
+  },
+  "versioningAndLifecycle": {
+    "version": {
+      "versionLabel": "2024-04-08-ReqIF-export",
+      "releaseDate": "2024-04-08"
+    },
+    "lifecycleStatus": {
+      "state": "draft",
+      "statusDate": "2024-04-08"
+    },
+    "createdDate": "2019-04-04",
+    "lastModifiedDate": "2024-04-08T08:18:03Z"
+  },
+  "governanceAndProvenance": {
+    "parentAssetLink": {
+      "parentId": "urn:ddp:project:MarsRover",
+      "relationshipNote": "Requirements baseline is one constituent of the DDP configuration 'MarsRover' (together with the SysML model and the Gen-4 CAD product structure)."
+    },
+    "lineageRelationship": "composes",
+    "versionHistory": []
+  }
+}

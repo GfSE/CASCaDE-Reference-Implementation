@@ -278,7 +278,7 @@ class GetHTML {
                 const values = (enumeration.enumeratedValue ?? [])
                     .map(v => passify(new MultiLanguageText(v.title).get(lang) || v.value || ''))
                     .join(', ');
-                propertiesHTML += `<dt>Enumerated Values</dt><dd>${values || EMPTY}</dd>`;
+                propertiesHTML += `<dt>Enumerated Value</dt><dd>${values || EMPTY}</dd>`;
                 break;
             }
             case PigItemType.Property: {
@@ -298,7 +298,7 @@ class GetHTML {
                 const link = cls as Link;
                 // Rendered as clickable links (idLinkList), since each id references
                 // an Entity/Relationship class item which can be navigated to in PageOntology:
-                propertiesHTML += `<dt>Enumerated Endpoints</dt><dd>${idLinkList(link.enumeratedEndpoint)}</dd>`;
+                propertiesHTML += `<dt>Enumerated Endpoint</dt><dd>${idLinkList(link.enumeratedEndpoint)}</dd>`;
                 propertiesHTML += `<dt>Read Only</dt><dd>${!!link.readOnly}</dd>`;
                 propertiesHTML += `<dt>Revision Aware</dt><dd>${!!link.revisionAware}</dd>`;
                 propertiesHTML += `<dt>Min Count</dt><dd>${link.minCount ?? EMPTY}</dd>`;
@@ -310,14 +310,14 @@ class GetHTML {
                 const entity = cls as Entity;
                 // Rendered as clickable links (idLinkList), since each id references
                 // a Link class item which can be navigated to in PageOntology:
-                propertiesHTML += `<dt>Enumerated Target Links</dt><dd>${idLinkList(entity.enumeratedTargetLink)}</dd>`;
+                propertiesHTML += `<dt>Enumerated Target Link</dt><dd>${idLinkList(entity.enumeratedTargetLink)}</dd>`;
                 break;
             }
             case PigItemType.Relationship: {
                 const rel = cls as Relationship;
                 // Same rationale as Entity.enumeratedTargetLink above:
-                propertiesHTML += `<dt>Enumerated Source Links</dt><dd>${idLinkList(rel.enumeratedSourceLink)}</dd>`;
-                propertiesHTML += `<dt>Enumerated Target Links</dt><dd>${idLinkList(rel.enumeratedTargetLink)}</dd>`;
+                propertiesHTML += `<dt>Enumerated Source Link</dt><dd>${idLinkList(rel.enumeratedSourceLink)}</dd>`;
+                propertiesHTML += `<dt>Enumerated Target Link</dt><dd>${idLinkList(rel.enumeratedTargetLink)}</dd>`;
                 break;
             }
         }

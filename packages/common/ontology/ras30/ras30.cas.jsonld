@@ -24,13 +24,89 @@
       "@value": "CASCaRA Entity, Property and Link type definitions transformed from the RAS 3.0 UML class model."
     }
   ],
-  "dcterms:modified": "2026-11-21T22:54:59.738Z",
+  "dcterms:modified": "2026-12-03T02:29:55.864Z",
   "@graph": [
+    {
+      "@id": "ras30:Entity",
+      "@type": "owl:Class",
+      "cas:itemType": {
+        "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "cas:Entity"
+      },
+      "dcterms:title": [
+        {
+          "@value": "RAS Entity"
+        }
+      ],
+      "cas:enumeratedProperty": [],
+      "cas:enumeratedTargetLink": []
+    },
+    {
+      "@id": "ras30:Relationship",
+      "@type": "owl:Class",
+      "cas:itemType": {
+        "@id": "cas:Relationship"
+      },
+      "cas:specializes": {
+        "@id": "cas:Relationship"
+      },
+      "dcterms:title": [
+        {
+          "@value": "RAS Relationship"
+        }
+      ]
+    },
+    {
+      "@id": "ras30:Property",
+      "@type": "owl:DatatypeProperty",
+      "cas:itemType": {
+        "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "cas:Property"
+      },
+      "dcterms:title": [
+        {
+          "@value": "RAS Property"
+        }
+      ],
+      "sh:datatype": {
+        "@id": "xs:anyType"
+      }
+    },
+    {
+      "@id": "ras30:Link",
+      "@type": "owl:ObjectProperty",
+      "cas:itemType": {
+        "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "cas:Link"
+      },
+      "dcterms:title": [
+        {
+          "@value": "RAS Link"
+        }
+      ],
+      "cas:enumeratedEndpoint": [
+        {
+          "@id": "cas:Entity"
+        },
+        {
+          "@id": "cas:Relationship"
+        }
+      ]
+    },
     {
       "@id": "ras30:AccessLocation",
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
       },
       "dcterms:title": [
         {
@@ -51,6 +127,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -74,6 +153,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "mirrorUris"
@@ -95,6 +177,9 @@
       "cas:itemType": {
         "@id": "cas:Entity"
       },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
+      },
       "dcterms:title": [
         {
           "@value": "AssetId"
@@ -114,6 +199,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -137,6 +225,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "idScheme"
@@ -159,6 +250,9 @@
       "cas:itemType": {
         "@id": "cas:Entity"
       },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
+      },
       "dcterms:title": [
         {
           "@value": "Contact"
@@ -178,6 +272,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -201,6 +298,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "contactUri"
@@ -222,6 +322,9 @@
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
       },
       "dcterms:title": [
         {
@@ -246,6 +349,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "summary"
@@ -267,6 +373,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -290,6 +399,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "intendedUse"
@@ -311,6 +423,9 @@
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
       },
       "dcterms:title": [
         {
@@ -337,6 +452,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "lineageRelationship"
@@ -359,6 +477,9 @@
       "cas:itemType": {
         "@id": "cas:Link"
       },
+      "cas:specializes": {
+        "@id": "ras30:Link"
+      },
       "dcterms:title": [
         {
           "@value": "parentAssetLink"
@@ -377,6 +498,9 @@
       "@type": "owl:ObjectProperty",
       "cas:itemType": {
         "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Link"
       },
       "dcterms:title": [
         {
@@ -401,6 +525,9 @@
       "cas:itemType": {
         "@id": "cas:Entity"
       },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
+      },
       "dcterms:title": [
         {
           "@value": "IdentityAndIntent"
@@ -424,6 +551,9 @@
       "cas:itemType": {
         "@id": "cas:Link"
       },
+      "cas:specializes": {
+        "@id": "ras30:Link"
+      },
       "dcterms:title": [
         {
           "@value": "assetId"
@@ -442,6 +572,9 @@
       "@type": "owl:ObjectProperty",
       "cas:itemType": {
         "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Link"
       },
       "dcterms:title": [
         {
@@ -462,6 +595,9 @@
       "cas:itemType": {
         "@id": "cas:Link"
       },
+      "cas:specializes": {
+        "@id": "ras30:Link"
+      },
       "dcterms:title": [
         {
           "@value": "descriptionPurpose"
@@ -480,6 +616,9 @@
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
       },
       "dcterms:title": [
         {
@@ -500,6 +639,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -523,6 +665,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "licenseUrl"
@@ -545,6 +690,9 @@
       "cas:itemType": {
         "@id": "cas:Entity"
       },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
+      },
       "dcterms:title": [
         {
           "@value": "LifecycleStatus"
@@ -564,6 +712,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -587,6 +738,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "statusDate"
@@ -609,6 +763,9 @@
       "cas:itemType": {
         "@id": "cas:Entity"
       },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
+      },
       "dcterms:title": [
         {
           "@value": "MaintainerOrganisation"
@@ -628,6 +785,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -651,6 +811,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "orgId"
@@ -672,6 +835,9 @@
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
       },
       "dcterms:title": [
         {
@@ -696,6 +862,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "title"
@@ -718,6 +887,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "shortName"
@@ -738,6 +910,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -761,6 +936,9 @@
       "cas:itemType": {
         "@id": "cas:Entity"
       },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
+      },
       "dcterms:title": [
         {
           "@value": "ParentAssetLink"
@@ -780,6 +958,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -803,6 +984,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "relationshipNote"
@@ -824,6 +1008,9 @@
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
       },
       "dcterms:title": [
         {
@@ -847,6 +1034,9 @@
         },
         {
           "@id": "ras30:Ras30core_governanceAndProvenance"
+        },
+        {
+          "@id": "cas:lists"
         }
       ]
     },
@@ -855,6 +1045,9 @@
       "@type": "owl:ObjectProperty",
       "cas:itemType": {
         "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Link"
       },
       "dcterms:title": [
         {
@@ -875,6 +1068,9 @@
       "cas:itemType": {
         "@id": "cas:Link"
       },
+      "cas:specializes": {
+        "@id": "ras30:Link"
+      },
       "dcterms:title": [
         {
           "@value": "stewardshipAndAccess"
@@ -893,6 +1089,9 @@
       "@type": "owl:ObjectProperty",
       "cas:itemType": {
         "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Link"
       },
       "dcterms:title": [
         {
@@ -913,6 +1112,9 @@
       "cas:itemType": {
         "@id": "cas:Link"
       },
+      "cas:specializes": {
+        "@id": "ras30:Link"
+      },
       "dcterms:title": [
         {
           "@value": "governanceAndProvenance"
@@ -931,6 +1133,9 @@
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
       },
       "dcterms:title": [
         {
@@ -958,6 +1163,9 @@
       "cas:itemType": {
         "@id": "cas:Link"
       },
+      "cas:specializes": {
+        "@id": "ras30:Link"
+      },
       "dcterms:title": [
         {
           "@value": "maintainerOrganisation"
@@ -976,6 +1184,9 @@
       "@type": "owl:ObjectProperty",
       "cas:itemType": {
         "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Link"
       },
       "dcterms:title": [
         {
@@ -996,6 +1207,9 @@
       "cas:itemType": {
         "@id": "cas:Link"
       },
+      "cas:specializes": {
+        "@id": "ras30:Link"
+      },
       "dcterms:title": [
         {
           "@value": "license"
@@ -1014,6 +1228,9 @@
       "@type": "owl:ObjectProperty",
       "cas:itemType": {
         "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Link"
       },
       "dcterms:title": [
         {
@@ -1034,6 +1251,9 @@
       "cas:itemType": {
         "@id": "cas:Entity"
       },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
+      },
       "dcterms:title": [
         {
           "@value": "Version"
@@ -1053,6 +1273,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -1076,6 +1299,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "releaseDate"
@@ -1097,6 +1323,9 @@
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
       },
       "dcterms:title": [
         {
@@ -1121,6 +1350,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "priorVersionUri"
@@ -1142,6 +1374,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -1165,6 +1400,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "changeDate"
@@ -1186,6 +1424,9 @@
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Entity"
       },
       "dcterms:title": [
         {
@@ -1215,6 +1456,9 @@
       "cas:itemType": {
         "@id": "cas:Property"
       },
+      "cas:specializes": {
+        "@id": "ras30:Property"
+      },
       "dcterms:title": [
         {
           "@value": "createdDate"
@@ -1236,6 +1480,9 @@
       "@type": "owl:DatatypeProperty",
       "cas:itemType": {
         "@id": "cas:Property"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Property"
       },
       "dcterms:title": [
         {
@@ -1259,6 +1506,9 @@
       "cas:itemType": {
         "@id": "cas:Link"
       },
+      "cas:specializes": {
+        "@id": "ras30:Link"
+      },
       "dcterms:title": [
         {
           "@value": "version"
@@ -1277,6 +1527,9 @@
       "@type": "owl:ObjectProperty",
       "cas:itemType": {
         "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "ras30:Link"
       },
       "dcterms:title": [
         {

@@ -31,6 +31,7 @@ import { IRsp, Msg,/* Rsp,*/ rspOK } from '../../lib/messages';
 // import { LOG } from '../../lib/helpers';
 import { PLI } from '../../lib/platform-independence';
 import { APackage,/* TPigItem,*/ PigItem, PigItemType, PigItemTypeValue } from '../../schema/pig/ts/pig-metaclasses';
+import { ImportOptions } from '../import-options';
 
 /**
  * XML Importer
@@ -62,7 +63,7 @@ export class XmlImporter {
      * // URL
      * const results = await XmlImporter.import('https://example.org/data.xml');
      */
-    static async import(source: string | File | Blob, options?: any): Promise<IRsp[]> {
+    static async import(source: string | File | Blob, options?: ImportOptions & { sef?: string | File | null }): Promise<IRsp[]> {
         // LOG.debug(`XmlImporter: Source: ${typeof source === 'string' ? source : JSON.stringify(source)}`);
         // LOG.debug(`XmlImporter: Options: ${JSON.stringify(options)}`);
 
@@ -99,7 +100,9 @@ export class XmlImporter {
                 filename
             );
             if (rspOther.ok) {
-                await PLI.setAssets(PLI.toAssets(rspOther.response as { name: string; data: Uint8Array }[]));
+                const assets = PLI.toAssets(rspOther.response as { name: string; data: Uint8Array }[]);
+                if (options?.stageAssets) options.stageAssets(assets);
+                else if (!await PLI.setAssets(assets)) return [Msg.create(660, filename, 'failed to persist archive assets')];
             }
         } else {
             const rsp = await PLI.readFileAsText(source);
@@ -157,7 +160,7 @@ export class XmlImporter {
         // - Schema validation
         // - Constraint checking
         // - Graph item instantiation
-        const aPackage = new APackage().setXML(xmlString);
+        const aPackage = new APackage().setXML(xmlString, options?.deferConstraints ? { checkConstraints: [] } : undefined);
 
         return { ...aPackage.status(), response: aPackage.getItems(), responseType: 'json' };
     }

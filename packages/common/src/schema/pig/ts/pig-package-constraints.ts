@@ -45,6 +45,7 @@
  *    No cyclic specialization
  *    subProperty is consistent with specialization hierarchy (following the restrictions of OWL2)
  *    - the range of a subProperty must be included in the range of its superProperty
+ *      (in fact the intersection of the ranges along the inheritance hierarchy is effective)
  *    subClass is consistent with specialization hierarchy (following the restrictions of OWL2)
  *    - a subClass has all properties and links of its superClass
  *    enumeratedProperty references
@@ -79,7 +80,7 @@
 import { DEF, RE } from '../../../lib/definitions';
 import { IRsp, rspOK, Msg, LOG } from '../../../lib/messages';
 import { LIB } from "../../../lib/helpers";
-import { IAPackage, PigItem, PigItemType, PigItemTypeValue, TPigAnElement, TPigId, Enumeration, XsDataType, ASourceLink, ATargetLink } from './pig-metaclasses';
+import { IAPackage, PigItem, PigItemType, PigItemTypeValue, TPigItem, TPigAnElement, TPigId, Enumeration, XsDataType, ASourceLink, ATargetLink } from './pig-metaclasses';
 
 /**
  * Available constraint check types
@@ -138,6 +139,8 @@ export function checkConstraintsForPackage(
          * List constraints to check; if not provided, all constraints are checked.
          */
         checkConstraints?: ConstraintCheckType[];
+        /** Full external graph items used for reference and definition lookups. */
+        referenceItems?: readonly TPigItem[];
         /**
          * Fallback lookup for the itemType of a referenced id that is not part of
          * this package's own graph (e.g. a shared/global item, such as a CASCaRA
@@ -160,12 +163,16 @@ export function checkConstraintsForPackage(
         if (!rsp.ok) return rsp;
     }
 
-    // Build a map of itemTypes by ID for quick lookup
-    const itemTypeById = buildItemTypeMap(pkg);
+    // Package members override reference items; only the package itself is checked.
+    const referenceById = new Map<TPigId, TPigItem>();
+    for (const item of options?.referenceItems ?? []) referenceById.set(item.id, item);
+    for (const item of pkg.graph) referenceById.set(item.id, item);
+    const referencePackage = { ...pkg, graph: Array.from(referenceById.values()) };
+    const itemTypeById = buildItemTypeMap(referencePackage);
 
     // 2. Check aProperty.instanceOf references and minCount/maxCount
     if (checksSet.has(ConstraintCheckType.aPropertyInstanceOf)) {
-        const rsp = checkPropertyReferences(pkg, itemTypeById);
+        const rsp = checkPropertyReferences(pkg, itemTypeById, referencePackage);
         if (!rsp.ok) return rsp;
     }
 
@@ -212,7 +219,7 @@ export function checkConstraintsForPackage(
     }
 
     // Build class maps for eligibility checks
-    const elementById = buildClassMap(pkg);
+    const elementById = buildClassMap(referencePackage);
     // LOG.debug(`Built class map for eligibility checks: `, elementById);
 
     // 6a. Check enumerated properties in aPackage, anEntity and aRelationship instances
@@ -241,15 +248,15 @@ export function checkConstraintsForPackage(
 
     // 7a. Check value ranges for property values
     if (checksSet.has(ConstraintCheckType.ValueRanges)) {
-        const propertyMap = buildPropertyMap(pkg);
+        const propertyMap = buildPropertyMap(referencePackage);
         const rsp = checkValueRanges(pkg, propertyMap);
         if (!rsp.ok) return rsp;
     }
 
     // 7b. Check enumerated values
     if (checksSet.has(ConstraintCheckType.enumeratedValues)) {
-        const enumerationMap = buildEnumerationMap(pkg);
-        const targetLinkMap = buildTargetLinkMap(pkg, enumerationMap);
+        const enumerationMap = buildEnumerationMap(referencePackage);
+        const targetLinkMap = buildTargetLinkMap(referencePackage, enumerationMap);
         // LOG.debug(`Built enumeration map: `, enumerationMap);
         // LOG.debug(`Built target link map: `, targetLinkMap);
         const rsp = checkEnumeratedValues(pkg, enumerationMap, targetLinkMap);
@@ -836,10 +843,13 @@ function checkEnumeratedLinkClassReferences(
  */
 function checkPropertyReferences(
     pkg: IAPackage,
-    itemTypeMap: Map<TPigId, PigItemTypeValue>
+    itemTypeMap: Map<TPigId, PigItemTypeValue>,
+    referencePackage: IAPackage
 ): IRsp {
-    // Build property map for minCount/maxCount validation
-    const propertyMap = buildPropertyMap(pkg);
+    // Only explicitly enumerated properties are mandatory for a class; unrelated
+    // definitions in other packages must not impose their minimum on every instance.
+    const propertyMap = buildPropertyMap(referencePackage);
+    const classMap = buildClassMap(referencePackage);
 
     for (let i = 0; i < pkg.graph.length; i++) {
         const item = pkg.graph[i];
@@ -850,27 +860,26 @@ function checkPropertyReferences(
 
         // Check AnEntity and aRelationship items
         if ([PigItemType.anEntity, PigItemType.aRelationship].includes(itemType)) {
-            // LOG.debug(`Checking properties for AnEntity `, item);
-            if (Array.isArray((item as TPigAnElement).hasProperty)) {
-                // 1. Check instanceOf references
-                for (let j = 0; j < (item as TPigAnElement).hasProperty.length; j++) {
-                    const prop = (item as TPigAnElement).hasProperty[j];
-                    const checkResult = checkPropertyInstanceOf(prop, itemId, j, itemTypeMap);
-                    if (!checkResult.ok) {
-                        return checkResult;
-                    }
-                }
-
-                // 2. Check minCount/maxCount constraints
-                const occurrenceResult = checkPropertyOccurrence(
-                    itemId,
-                    (item as TPigAnElement).hasProperty,
-                    propertyMap
-                );
-                if (!occurrenceResult.ok) {
-                    return occurrenceResult;
-                }
+            const element = item as TPigAnElement;
+            const properties = element.hasProperty ?? [];
+            for (let j = 0; j < properties.length; j++) {
+                const checkResult = checkPropertyInstanceOf(properties[j], itemId, j, itemTypeMap);
+                if (!checkResult.ok) return checkResult;
             }
+
+            const applicable = new Set(properties.map(prop => prop.instanceOf));
+            const visited = new Set<TPigId>();
+            let classId: TPigId | undefined = element.instanceOf;
+            while (classId && !visited.has(classId)) {
+                visited.add(classId);
+                const definition = classMap.get(classId);
+                if (!definition) break;
+                for (const id of definition.enumeratedProperty ?? []) applicable.add(id);
+                classId = definition.specializes;
+            }
+            const definitions = new Map(Array.from(propertyMap).filter(([id]) => applicable.has(id)));
+            const occurrenceResult = checkPropertyOccurrence(itemId, properties, definitions);
+            if (!occurrenceResult.ok) return occurrenceResult;
         }
     }
 
@@ -949,7 +958,7 @@ function checkPropertyOccurrence(
     // Validate ALL properties in propertyMap, not just those that occur
     for (const [propClassId, propDef] of propertyMap) {
         const minCount = propDef.minCount ?? 0;
-        const maxCount = propDef.maxCount ?? 1;
+        const maxCount = propDef.maxCount ?? Infinity;
 
         // Skip validation if minCount and maxCount are both 0 (property not required and not allowed)
         if (minCount === 0 && maxCount === 0) {
@@ -1254,6 +1263,20 @@ function checkPropertyOrLinkReferences(
 * @param propertyMap - Map of Property definitions
 * @returns IRsp (rspOK on success, error on constraint violation)
 */
+function isValidDate(value: string): boolean {
+    const match = /^(\d{4})-(\d{2})-(\d{2})(?:Z|([+-])(\d{2}):(\d{2}))?$/.exec(value);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const zoneHour = Number(match[5] ?? 0);
+    const zoneMinute = Number(match[6] ?? 0);
+    return year > 0 && month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1]
+        && zoneHour <= 14 && zoneMinute < 60 && (zoneHour < 14 || zoneMinute === 0);
+}
+
 function checkValueRanges(pkg: IAPackage, propertyMap: Map<TPigId, any>): IRsp {
     for (let i = 0; i < pkg.graph.length; i++) {
         const item = pkg.graph[i];
@@ -1386,7 +1409,7 @@ function checkValueRanges(pkg: IAPackage, propertyMap: Map<TPigId, any>): IRsp {
                             break;
                         case XsDataType.Date:
                         case XsDataType.DateTime:
-                            if (pVal && !RE.isoDateTime.test(pVal))
+                            if (!(datatype === XsDataType.Date ? isValidDate(pVal) : RE.isoDateTime.test(pVal)))
                                 return Msg.create(
                                     679,
                                     itemId,

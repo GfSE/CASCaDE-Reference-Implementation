@@ -12,7 +12,9 @@
  * type definitions published in packages/common/ontology/ras30/ras30.cas.jsonld
  * (entity type ras30:ClassName, property ras30:ClassName.attributeName,
  * link ras30:ClassName_attributeName) and the shared semantic infrastructure
- * (cas:manifest-RAS30, cas:anEntity, cas:aProperty, cas:aTargetLink, cas:aPackage).
+ * (cas:Manifest-RAS30, cas:PackageRoot, cas:lists and the CASCaRA metamodel).
+ * RAS type definitions specialize ras30:Entity, ras30:Property and ras30:Link;
+ * ras30:Relationship is reserved as the base for RAS relationship definitions.
  *
  * That type package (and the semantic infrastructure it builds on) must be loaded
  * into the target application before (or together with) the data package produced here,
@@ -29,6 +31,7 @@
 import { PLI } from '../../lib/platform-independence';
 import { IRsp, Msg } from '../../lib/messages';
 import { APackage } from '../../schema/pig/ts/pig-metaclasses';
+import { ImportOptions } from '../import-options';
 
 // ---------------------------------------------------------------------------
 // RAS 3.0 input data model (nested JSON per RAS3.0_Core_Schema.json)
@@ -163,7 +166,7 @@ function titleValue(text: string): Array<{ '@value': string }> {
 }
 
 function aProperty(value: string): Record<string, unknown> {
-    return { 'cas:itemType': { '@id': 'cas:aProperty' }, '@value': value };
+    return { '@value': value };
 }
 
 function aTargetLink(id: string): Record<string, unknown> {
@@ -184,9 +187,8 @@ class EntityBuilder {
      * scalar attributes (name -> value, skipped if undefined) and child entity links
      * (name -> child entity @id, skipped if undefined).
      *
-     * `title` and `description` are mapped to the native dcterms:title/dcterms:description
-     * fields of the entity rather than being configured as cas:aProperty entries, since
-     * these are built-in metadata fields of every anEntity instance.
+     * `title` and `description` populate native metadata. RAS attributes remain
+     * in `attrs` so their property constraints can also be validated.
      */
     addEntity(
         id: string,
@@ -252,6 +254,9 @@ class EntityBuilder {
         if (description) {
             item['dcterms:description'] = titleValue(description);
         }
+        if (!title && !description) {
+            item['dcterms:title'] = titleValue(className.replace(/([a-z0-9])([A-Z])/g, '$1 $2'));
+        }
         return item;
     }
 }
@@ -277,7 +282,7 @@ export class Ras30Importer {
      * const file = fileInput.files[0];
      * const results = await Ras30Importer.import(file);
      */
-    static async import(source: string | File | Blob): Promise<IRsp<unknown>[]> {
+    static async import(source: string | File | Blob, options?: ImportOptions): Promise<IRsp<unknown>[]> {
         const filename = typeof source === 'string' ? source : (source as File).name ?? '';
 
         const rsp = await PLI.readFileAsText(source);
@@ -301,7 +306,7 @@ export class Ras30Importer {
             return [Msg.create(660, filename || 'RAS 3.0', errorMessage)];
         }
 
-        const aPackage = new APackage().setJSONLD(doc);
+        const aPackage = new APackage().setJSONLD(doc, options?.deferConstraints ? { checkConstraints: [] } : undefined);
         return [{ ...aPackage.status(), response: aPackage.getItems(), responseType: 'json' }];
     }
 
@@ -323,7 +328,19 @@ export class Ras30Importer {
         const graph: Record<string, unknown>[] = [];
         const builder = new EntityBuilder(graph, modified);
 
-        const rootEntityId = this.transformCore(builder, rootId, data);
+        const coreId = this.transformCore(builder, rootId, data);
+        const core = graph.find(item => item['@id'] === coreId);
+        if (!core) throw new Error(`RAS core '${coreId}' was not created.`);
+        core['cas:lists'] = graph.filter(item => item['@id'] !== coreId)
+            .map(item => aTargetLink(String(item['@id'])));
+        graph.push({
+            '@id': `${packageId}-root`,
+            '@type': 'cas:PackageRoot',
+            'cas:itemType': { '@id': 'cas:anEntity' },
+            'dcterms:title': titleValue(title),
+            'dcterms:modified': modified,
+            'cas:lists': [aTargetLink(coreId)]
+        });
 
         return {
             '@context': {
@@ -332,12 +349,11 @@ export class Ras30Importer {
                 'dcterms': 'http://purl.org/dc/terms/'
             },
             '@id': packageId,
-            '@type': 'cas:manifest-RAS30',
+            '@type': 'cas:Manifest-RAS30',
             'cas:itemType': { '@id': 'cas:aPackage' },
             'dcterms:modified': modified,
             'dcterms:title': titleValue(title),
             ...(options.creator ? { 'dcterms:creator': options.creator } : {}),
-            'cas:hasRoot': [aTargetLink(rootEntityId)],
             '@graph': graph
         };
     }
@@ -385,16 +401,14 @@ export class Ras30Importer {
             idScheme: data.assetId.idScheme
         }, {});
 
-        // Name.title maps directly to the native dcterms:title of the Name entity;
-        // it is not additionally configured as a cas:aProperty.
         builder.addEntityMultiLink(nameId, 'Name', data.name.title, {
+            title: data.name.title,
             shortName: data.name.shortName,
             language: data.name.language
         }, {});
 
-        // DescriptionPurpose.summary maps directly to the native dcterms:description
-        // of the DescriptionPurpose entity; it is not additionally configured as a cas:aProperty.
         builder.addEntity(descId, 'DescriptionPurpose', undefined, {
+            summary: data.descriptionPurpose.summary,
             details: data.descriptionPurpose.details,
             intendedUse: data.descriptionPurpose.intendedUse
         }, {}, data.descriptionPurpose.summary);

@@ -6,6 +6,7 @@
  */
 
 import neo4j, { Driver } from 'neo4j-driver';
+import { ImportOptions } from '../import-options';
 
 import {
     IRsp,
@@ -93,7 +94,8 @@ export class Neo4jImporter {
      * One IRsp<TPigItem[]> is returned per package.
      */
     static async import(
-        options: INeo4jImportOptions
+        options: INeo4jImportOptions,
+        importOptions?: ImportOptions
     ): Promise<IRsp<TPigItem[]>[]> {
 
         const driver =
@@ -262,7 +264,8 @@ export class Neo4jImporter {
                     this.buildPackage(
                         packageNode,
                         nodeById,
-                        relationships
+                        relationships,
+                        importOptions
                     )
                 );
             }
@@ -306,7 +309,8 @@ export class Neo4jImporter {
     private static buildPackage(
         packageNode: INeo4jNode,
         nodeById: Map<string, INeo4jNode>,
-        relationships: INeo4jRelationship[]
+        relationships: INeo4jRelationship[],
+        importOptions?: ImportOptions
     ): IRsp<TPigItem[]> {
 
         const packageId =
@@ -420,7 +424,8 @@ export class Neo4jImporter {
          */
         const aPackage =
             new APackage().set(
-                packageData as any
+                packageData as any,
+                importOptions?.deferConstraints ? { checkConstraints: [] } : undefined
             );
 
 

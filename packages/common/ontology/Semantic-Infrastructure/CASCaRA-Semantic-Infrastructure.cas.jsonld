@@ -4,7 +4,7 @@
     "dcterms": "http://purl.org/dc/terms/",
     "owl": "http://www.w3.org/2002/07/owl#",
     "sh": "http://www.w3.org/ns/shacl#",
-    "skos": "https://www.w3.org/TR/skos-reference/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
     "xs": "http://www.w3.org/2001/XMLSchema#"
   },
   "@id": "cas:CASCaRA-Semantic-Infrastructure",
@@ -229,6 +229,9 @@
         }
       ],
       "cas:enumeratedProperty": [
+        {
+          "@id": "dcterms:abstract"
+        },
         {
           "@id": "dcterms:contributor"
         },
@@ -700,24 +703,15 @@
   "dcterms:modified": "2026-02-10T00:00:00.000Z",
   "dcterms:contributor": [
     {
-      "@value": "mailto:Oskar.Dungern@gfse.org",
-      "cas:itemType": {
-        "@id": "cas:aProperty"
-      }
+      "@value": "mailto:Oskar.Dungern@gfse.org"
     },
     {
-      "@value": "mailto:Michael.Kirsch@prostep.com",
-      "cas:itemType": {
-        "@id": "cas:aProperty"
-      }
+      "@value": "mailto:Michael.Kirsch@prostep.com"
     }
   ],
   "dcterms:license": [
     {
-      "@value": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "cas:itemType": {
-        "@id": "cas:aProperty"
-      }
+      "@value": "https://creativecommons.org/licenses/by-sa/4.0/"
     }
   ]
 }

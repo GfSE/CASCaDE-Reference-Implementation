@@ -29,6 +29,7 @@ import { JsonObject, JsonArray } from '../../lib/helpers';
 import { PLI } from '../../lib/platform-independence';
 import { APackage, TPigItem } from '../../schema/pig/ts/pig-metaclasses';
 import { SCH_LD } from '../../schema/pig/jsonld/pig-schemata-jsonld';
+import { ImportOptions } from '../import-options';
 
 /**
  * JSON-LD Importer
@@ -56,7 +57,7 @@ export class JsonldImporter {
      * // URL
      * const results = await JsonldImporter.import('https://example.org/data.cas.jsonld');
      */
-    static async import(source: string | File | Blob): Promise<IRsp[]> {
+    static async import(source: string | File | Blob, options?: ImportOptions): Promise<IRsp[]> {
         // Extract filename for zip detection (Blob without a name is treated as non-zipped)
         const filename = typeof source === 'string' ? source : (source as File).name ?? '';
         const normalized = filename.split(/[?#]/, 1)[0].toLowerCase();
@@ -66,7 +67,7 @@ export class JsonldImporter {
         // A ZIP may contain several .jsonld files; each is parsed and instantiated separately.
         let jsonTexts: string[];
         if (isZipped) {
-            const rspJson = await this.extractJsonLd(source, filename);
+            const rspJson = await this.extractJsonLd(source, filename, options);
             if (!rspJson.ok) {
                 return [rspJson];
             }
@@ -79,7 +80,7 @@ export class JsonldImporter {
             jsonTexts = [rsp.response as string];
         }
 
-        return Promise.all(jsonTexts.map((jsonText) => this.parseOne(jsonText)));
+        return Promise.all(jsonTexts.map((jsonText) => this.parseOne(jsonText, options)));
     }
 
     /**
@@ -90,7 +91,7 @@ export class JsonldImporter {
      * @returns IRsp containing array of TPigItem (first item is APackage, rest are graph items)
      * @private
      */
-    private static async parseOne(jsonToParse: string): Promise<IRsp> {
+    private static async parseOne(jsonToParse: string, options?: ImportOptions): Promise<IRsp> {
         // Parse JSON document
         let doc: JsonObject;
         try {
@@ -108,8 +109,8 @@ export class JsonldImporter {
         }
         // LOG.debug('JsonldImporter.import: JSON-LD document validation succeeded', validationResult);
 
-        // Instantiate APackage and load the document
-        const aPackage = new APackage().setJSONLD(doc);
+        // Cross-package constraints are checked after all staged packages are available.
+        const aPackage = new APackage().setJSONLD(doc, options?.deferConstraints ? { checkConstraints: [] } : undefined);
 
         return { ...aPackage.status(), response: aPackage.getItems(), responseType: 'json' };
 
@@ -152,7 +153,8 @@ export class JsonldImporter {
      */
     private static async extractJsonLd(
         source: string | File | Blob,
-        filename: string
+        filename: string,
+        options?: ImportOptions
     ): Promise<IRsp> {
         const rspBytes = await PLI.readFileAsBytes(source);
         if (!rspBytes.ok) {
@@ -176,7 +178,9 @@ export class JsonldImporter {
             filename
         );
         if (rspOther.ok) {
-            await PLI.setAssets(PLI.toAssets(rspOther.response as { name: string; data: Uint8Array }[]));
+            const assets = PLI.toAssets(rspOther.response as { name: string; data: Uint8Array }[]);
+            if (options?.stageAssets) options.stageAssets(assets);
+            else if (!await PLI.setAssets(assets)) return Msg.create(660, filename, 'failed to persist archive assets');
         }
 
         return rsp;

@@ -13,7 +13,7 @@ const ras30ImportConfig: ImportConfig = {
     accept: '.json',
     hint: 'Select one or more RAS 3.0 asset metadata files (JSON)',
     componentName: 'Import-RAS30',
-    importFn: (file: File) => Ras30Importer.import(file)
+    importFn: (file, _auxiliaryFile, options) => Ras30Importer.import(file, options)
 };
 
 const ras30ImportPlugin: Plugin = {

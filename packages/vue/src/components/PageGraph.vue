@@ -156,7 +156,7 @@
     ]
     const RECYCLE_BIN_TITLE = 'Unreferenced Items (Recycle Bin)'
     const LISTS = 'cas:lists'
-    const ROOT = 'cas:Root'
+    const ROOTS = new Set(['cas:PackageRoot', 'cas:Root'])
     const POPUP_WIDTH = 360     // in px, as set for .graph-popup below
     const POPUP_DELAY = 300     // in ms, before the popup is shown while hovering a node
     const POPUP_ID = 'graph-popup-tooltip'     // stable id, referenced by the active node's aria-describedby
@@ -191,9 +191,7 @@
 
         const result: OutlineNode[] = []
 
-        // 1. One top-level node per package with the outline of its document, as on the Document page:
-        //    the outline is rooted at the anEntity instances of class 'cas:Root', whose listed entities
-        //    form the first level below the package.
+        // 1. One top-level node per package; root-listed entities form the first level.
         for (const pkg of items.filter(item => item.itemType === PigItemType.aPackage) as APackage[]) {
             if (!pkg.id || listed.has(pkg.id)) continue
             listed.add(pkg.id)
@@ -201,7 +199,7 @@
                 .filter(item => item.itemType === PigItemType.anEntity && item.id)
                 .map(item => toRaw(item) as AnEntity)
             const children: OutlineNode[] = []
-            for (const root of entities.filter(entity => entity.instanceOf === ROOT)) {
+            for (const root of entities.filter(entity => ROOTS.has(entity.instanceOf))) {
                 listed.add(root.id)
                 for (const id of listedBy(root)) {
                     const child = itemById.get(id)

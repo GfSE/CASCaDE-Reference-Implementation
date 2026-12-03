@@ -28,7 +28,7 @@ const xmlImportConfig: ImportConfig = {
     accept: '.cas.xml,.cas.xml.zip',
     hint: 'Select one or more XML files to import',
     componentName: 'Import-XML',
-    importFn: (file: File) => XmlImporter.import(file, undefined)
+    importFn: (file, _auxiliaryFile, options) => XmlImporter.import(file, options)
 };
 
 /**

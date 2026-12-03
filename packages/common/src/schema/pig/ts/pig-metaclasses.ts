@@ -1640,7 +1640,7 @@ export class APackage extends AnElement implements IAPackage {
      * @param pkg - Package data with a proxy-only 'graph' array
      * @param resolveItem - Returns the already-instantiated item for a given id, if any
      */
-    setWithProxies(pkg: IAPackage, resolveItem: (id: TPigId) => TPigItem | undefined): this {
+    setWithProxies(pkg: IAPackage, resolveItem: (id: TPigId) => TPigItem | undefined, referenceItems?: readonly TPigItem[]): this {
         const _pkg = LIB.stripUndefinedAndNull(pkg) as IAPackage;
         _pkg.modified = normalizeDateTime(_pkg.modified) || new Date().toISOString();
 
@@ -1663,7 +1663,7 @@ export class APackage extends AnElement implements IAPackage {
         // so fall back to the resolver for items not found in this package's own graph:
         const pkgValidation = this.validate(
             { ..._pkg, graph: resolvedGraph.map(itm => (itm as any).get()) },
-            { resolveExternalItem: (id: TPigId) => (resolveItem(id) as any)?.itemType }
+            { referenceItems, resolveExternalItem: (id: TPigId) => (resolveItem(id) as any)?.itemType }
         );
 
         super.set(_pkg);

@@ -1,0 +1,55 @@
+{
+  "identityAndIntent": {
+    "assetId": {
+      "idValue": "urn:ddp:demo:Mars-Rover-Gen-4-PART-1",
+      "idScheme": "URI"
+    },
+    "name": {
+      "title": "Mars Rover Gen-4 – Product Structure (CAD assembly)",
+      "shortName": ["Mars-Rover-Gen-4", "MR-Gen4-PS"],
+      "language": "en"
+    },
+    "descriptionPurpose": {
+      "summary": "Mechanical product structure of the Mars Rover Gen-4: 2,578 component instances, 232 distinct parts, 7 levels deep.",
+      "details": "## Source\n- DDP project: `urn:ddp:project:MarsRover`\n- Root part: `Mars-Rover-Gen-4` (part number Mars-Rover-Gen-4, model file `Mars-Rover-Gen-4.scs`, source system 'Unknown')\n- Imported graphs: `urn:ddp:imported:Mars-Rover-Gen-4.cascara.ttl` (structure, materials) and `urn:ddp:imported:Mars-Rover-Join.ttl` (joining elements)\n- Hierarchy relation: `MechanicalComponent_usedAtLocationIn_MechanicalComponent` (CASCaRA MechanicalDesign)\n\n## Structure\n- 2,578 MechanicalComponent instances, 232 distinct titles\n- Instances per level: 1 / 23 / 941 / 1,090 / 381 / 104 / 38 (levels 0–6)\n\n### First level (23 instances)\n| Module | Qty |\n|---|---|\n| Body (Shell Upper/Lower, Bottom Channel, Electronic Layout, Skeleton) | 1 |\n| Rocker-Left / Rocker-Right | 1 / 1 |\n| Bogie-Left / Bogie-Right (forged bogie, pivot, spatial grid, skeleton) | 1 / 1 |\n| Differential-Frame | 1 |\n| Differential-Gear | 2 |\n| Suspension-Arm | 4 |\n| Servo-Attachment | 4 |\n| Wheel (rim, Reely tyre, gear housings, chain drive) | 6 |\n| Mars-Rover-Skeleton (layout skeleton) | 1 |\n\n### Composition\n- Mechanical structure: aluminium tubes, forged bogies (EN AW-6060), suspension arms, differential, 6 driven wheels with chain drive and tapered roller bearings, 4 steering servos (HV2060MG / HV7346MG)\n- Electronics (modelled as mechanical parts): Broadcom BCM2837 quad-core board, 3× RoboClaw 2×7A motor controllers, 3× TCA9548A I²C multiplexers, D24V50F5 step-down regulators, connectors (USB, HDMI, RJ45, micro-USB), SMD passives\n- Standard parts dominate the count: e.g. 356× ISO 7092 washers, 132× ISO 4032 M4 nuts, 112× ISO 4762 M4×12 screws\n- Materials linked via `MechanicalComponent_madeOf_Material`\n\n## Provenance notes\n- Revision and definition attributes of the root part are empty; source system recorded as 'Unknown'.\n- DDP holds no owner, licence, release or date data for this asset – those fields are placeholders or inferred (see `TODO`).",
+      "intendedUse": "Reference product structure (as-designed BOM) of the Mars Rover Gen-4 for design reviews, mass/material analysis, manufacturing planning and requirement traceability in the DDP digital thread."
+    }
+  },
+  "stewardshipAndAccess": {
+    "maintainerOrganisation": {
+      "orgName": "TODO – maintaining organisation (not recorded in DDP)"
+    },
+    "contact": {
+      "contactName": "TODO – product structure owner (not recorded in DDP)",
+      "contactUri": "mailto:product-owner@example.invalid"
+    },
+    "license": {
+      "spdxIdentifier": "NOASSERTION"
+    },
+    "accessLocation": {
+      "primaryUri": "urn:ddp:imported:Mars-Rover-Gen-4.cascara.ttl",
+      "mirrorUris": [
+        "urn:ddp:imported:Mars-Rover-Join.ttl",
+        "urn:ddp:project:MarsRover"
+      ]
+    }
+  },
+  "versioningAndLifecycle": {
+    "version": {
+      "versionLabel": "Gen-4"
+    },
+    "lifecycleStatus": {
+      "state": "draft"
+    },
+    "createdDate": "2024-04-08",
+    "lastModifiedDate": "2024-04-08T08:18:03Z"
+  },
+  "governanceAndProvenance": {
+    "parentAssetLink": {
+      "parentId": "urn:ddp:project:MarsRover",
+      "relationshipNote": "Product structure is one constituent of the DDP configuration 'MarsRover'; it realises the requirements baseline urn:reqif:MDReqIF_1712564283242_49849_0 via SysML functions and SystemComponent_fulfils_Requirement links. Dates are TODO: copied from the requirements export, no CAD dates in DDP."
+    },
+    "lineageRelationship": "composes",
+    "versionHistory": []
+  }
+}

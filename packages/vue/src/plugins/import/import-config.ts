@@ -4,6 +4,7 @@
  * License and terms of use: Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 import { IRsp } from '@cascara/common/lib/messages';
+import { ImportOptions } from '@cascara/common/import/import-options';
 
 /**
  * Describes everything that differs between the format-specific import dialogs
@@ -42,7 +43,7 @@ export interface ImportConfig {
      * by the caller and converted into a failed IRsp via Msg.create(600, ...).
      * `auxiliaryFile` is passed through when `auxiliaryFile` config below is set.
      */
-    importFn: (file: File, auxiliaryFile?: File | null) => Promise<IRsp<unknown>[]>;
+    importFn: (file: File, auxiliaryFile?: File | null, options?: ImportOptions) => Promise<IRsp<unknown>[]>;
 
     /**
      * Optional second, single-file input shown below the main file-input

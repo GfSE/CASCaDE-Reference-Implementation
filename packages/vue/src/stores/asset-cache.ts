@@ -139,7 +139,8 @@ export const AssetCache = defineStore('assetCache', {
     assets: [] as IAsset[],
     // becomes true once loadFromStorage() has completed (successfully or not),
     // so callers can tell an empty cache apart from a not-yet-initialized one
-    initialized: false
+    initialized: false,
+    loadError: null as string | null
   }),
   getters: {
     /**
@@ -273,12 +274,14 @@ export const AssetCache = defineStore('assetCache', {
     async loadFromStorage(): Promise<void> {
       try {
         const stored = await idb.get()
+        this.loadError = null;
         if (stored) {
             this.assets = stored;
             LOG.info(`[AssetCache] Loaded ${this.assets.length} asset(s) from storage`);
         }
       } catch (error) {
         LOG.error('[AssetCache] Failed to load from storage:', error)
+        this.loadError = String(error);
         this.assets = []
       } finally {
         this.initialized = true

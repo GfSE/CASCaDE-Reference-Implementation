@@ -26,7 +26,8 @@ describe('PIG Package Constraints - Property Occurrence Validation (minCount/max
                 {
                     itemType: PigItemType.Entity,
                     id: 'o:TestEntity',
-                    title: [{ value: 'Test Entity', lang: 'en' }]
+                    title: [{ value: 'Test Entity', lang: 'en' }],
+                    enumeratedProperty: propertyDefs.map(def => def.id)
                 },
                 // Property definitions
                 ...propertyDefs,
@@ -585,7 +586,7 @@ describe('PIG Package Constraints - Property Occurrence Validation (minCount/max
     });
 
     describe('Default values for minCount and maxCount', () => {
-        it('should use minCount=0 and maxCount=1 as defaults', () => {
+        it('should allow optional properties when counts are absent', () => {
             const pkg = createPackage(
                 [
                     {
@@ -609,7 +610,7 @@ describe('PIG Package Constraints - Property Occurrence Validation (minCount/max
             expect(result.ok).toBe(true);
         });
 
-        it('should fail with default maxCount=1 when 2 values provided (non-string)', () => {
+        it('should allow multiple values when maxCount is absent (non-string)', () => {
             const pkg = createPackage(
                 [
                     {
@@ -629,14 +630,12 @@ describe('PIG Package Constraints - Property Occurrence Validation (minCount/max
                         id: 'o:Count',
                         title: [{ value: 'Count', lang: 'en' }],
                         datatype: 'xs:integer'
-                        // maxCount defaults to 1
                     }
                 ]
             );
 
             const result = checkConstraintsForPackage(pkg, { checkConstraints: [ConstraintCheckType.aPropertyInstanceOf] });
-            expect(result.ok).toBe(false);
-            expect(result.status).toBe(678);
+            expect(result.ok).toBe(true);
         });
     });
 

@@ -13,7 +13,7 @@ const reqifImportConfig: ImportConfig = {
     accept: '.reqif,.reqifz,.reqif.zip',
     hint: 'Select one or more ReqIF files to import',
     componentName: 'Import-ReqIF',
-    importFn: (file: File) => ReqifImporter.import(file)
+    importFn: (file, _auxiliaryFile, options) => ReqifImporter.import(file, options)
 };
 
 const reqifImportPlugin: Plugin = {

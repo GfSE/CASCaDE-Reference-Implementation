@@ -48,15 +48,15 @@
 <script lang="ts">
     import { Options, Vue } from 'vue-class-component';
     import { DEF } from '@cascara/common/lib/definitions';
-    import { TPigItem } from '@cascara/common/schema/pig/ts/pig-metaclasses';
-    import { ItemCache } from '@/stores/item-cache';
-    import { AssetCache } from '@/stores/asset-cache';
+    import { IAsset } from '@/stores/asset-cache';
+    import { ImportOptions } from '@cascara/common/import/import-options';
+    import { commitImport } from '@/plugins/import/import-transaction';
     import { IRsp, LOG } from '@cascara/common/lib/messages';
     import { JsonldImporter } from '@cascara/common/import/jsonld/import-jsonld';
     import { XmlImporter } from '@cascara/common/import/xml/import-xml';
     import { ReqifImporter } from '@cascara/common/import/reqif/import-reqif';
 
-    type UrlImportFn = (url: string) => Promise<IRsp<unknown>[]>;
+    type UrlImportFn = (url: string, options: ImportOptions) => Promise<IRsp<unknown>[]>;
 
     /**
      * Maps supported file extensions (checked against the URL, ignoring any
@@ -65,9 +65,9 @@
      * (see import-config.ts).
      */
     const urlImporters: { suffixes: string[]; importFn: UrlImportFn }[] = [
-        { suffixes: ['.cas.jsonld.zip', '.cas.jsonld'], importFn: (url: string) => JsonldImporter.import(url) },
-        { suffixes: ['.cas.xml.zip', '.cas.xml'], importFn: (url: string) => XmlImporter.import(url, undefined) },
-        { suffixes: ['.reqif.zip', '.reqifz', '.reqif'], importFn: (url: string) => ReqifImporter.import(url) }
+        { suffixes: ['.cas.jsonld.zip', '.cas.jsonld'], importFn: (url, options) => JsonldImporter.import(url, options) },
+        { suffixes: ['.cas.xml.zip', '.cas.xml'], importFn: (url, options) => XmlImporter.import(url, options) },
+        { suffixes: ['.reqif.zip', '.reqifz', '.reqif'], importFn: (url, options) => ReqifImporter.import(url, options) }
     ];
 
     /**
@@ -166,54 +166,14 @@
                         return;
                     }
 
-                    // See the note in import-base.vue's onSubmit(): the asset cache must be
-                    // cleared before importing, not after, since importers persist newly
-                    // extracted assets as part of the import itself.
-                    if (mode === 'replace') {
-                        await AssetCache().clear();
-                    }
-
-                    let results: IRsp<unknown>[];
-                    try {
-                        results = await importFn(url);
-                    } catch (error: any) {
-                        results = [{ status: 600, statusText: `${url}: ${error?.message || String(error)}`, ok: false }];
-                    }
-
-                    const successful = results.filter((r: IRsp<unknown>) => r.ok);
-                    const failed = results.filter((r: IRsp<unknown>) => !r.ok);
-                    if (failed.length > 0) {
-                        this.errorMessages = failed.map((r: IRsp<unknown>) => `${r.statusText || 'Unknown error'} (${r.status})`);
-                        LOG.error('URL import errors:', failed);
-                    }
-
-                    const cache = ItemCache();
-                    if (successful.length > 0) {
-                        let allPersisted = true;
-                        for (let i = 0; i < successful.length; i++) {
-                            const items = successful[i].response as TPigItem[];
-                            const cacheMode = i === 0 ? mode : 'update';
-                            const persisted = cacheMode === 'update'
-                                ? await cache.update(items)
-                                : await cache.replace(items);
-                            allPersisted = allPersisted && persisted;
-                        }
-
-                        if (allPersisted) {
-                            const action = mode === 'update' ? 'updated' : 'imported';
-                            this.successMessage = `Successfully ${action} ${successful.length} of ${results.length} package(s) from URL`;
-                        } else {
-                            this.errorMessages.push('Warning: imported data could not be persisted to browser storage (IndexedDB). It may be lost after closing the browser tab.');
-                        }
-
-                        setTimeout(async () => {
-                            await this.$router.push({ name: 'Document' });
-                        }, DEF.timeBetweenPages);
-                    }
-                    else if (mode === 'replace' /* && failed.length > 0 */) {
-                        // If all imports failed, clear the cache to avoid leaving stale data behind
-                        await cache.clear();
-                    }
+                    const assets: IAsset[] = [];
+                    const results = await importFn(url, { deferConstraints: true, stageAssets: batch => assets.push(...batch) });
+                    const count = await commitImport(results, assets, mode);
+                    const action = mode === 'update' ? 'updated' : 'imported';
+                    this.successMessage = `Successfully ${action} ${count} package(s) from URL`;
+                    setTimeout(async () => {
+                        await this.$router.push({ name: 'Document' });
+                    }, DEF.timeBetweenPages);
 
                 } catch (error: any) {
                     this.errorMessages = [`Import failed: ${error?.message || String(error)}`];

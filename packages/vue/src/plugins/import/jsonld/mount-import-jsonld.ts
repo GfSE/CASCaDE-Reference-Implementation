@@ -13,7 +13,7 @@ const jsonldImportConfig: ImportConfig = {
     accept: '.cas.jsonld,.cas.jsonld.zip',
     hint: 'Select one or more JSON-LD files to import',
     componentName: 'Import-JSONLD',
-    importFn: (file: File) => JsonldImporter.import(file)
+    importFn: (file, _auxiliaryFile, options) => JsonldImporter.import(file, options)
 };
 
 const jsonImportPlugin: Plugin = {

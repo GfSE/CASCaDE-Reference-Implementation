@@ -129,14 +129,8 @@ import {
 } from '@cascara/common/lib/definitions';
 
 import {
-    IRsp,
     LOG
 } from '@cascara/common/lib/messages';
-
-import {
-    APackage,
-    TPigItem
-} from '@cascara/common/schema/pig/ts/pig-metaclasses';
 
 import {
     Neo4jImporter,
@@ -147,9 +141,7 @@ import {
     ItemCache
 } from '@/stores/item-cache';
 
-import {
-    AssetCache
-} from '@/stores/asset-cache';
+import { commitImport } from '@/plugins/import/import-transaction';
 
 
 @Options({
@@ -355,227 +347,15 @@ import {
 
 
             try {
-
-                /*
-                 * The item cache is lazily loaded, so it must be loaded from
-                 * storage first if not yet initialized.
-                 */
-                const cache =
-                    ItemCache();
-
-
-                if (
-                    !cache.initialized
-                ) {
-
-                    await cache.loadFromStorage();
-                }
-
-
-                /*
-                 * 'Replace' fully replaces the item cache; the asset cache (images,
-                 * etc. extracted alongside the payload) must be cleared as well,
-                 * otherwise stale/orphaned assets from a previous import would
-                 * linger. This MUST happen before the import itself, since the
-                 * importer persists newly extracted assets to AssetCache as part
-                 * of the import - clearing afterwards would wipe out the very
-                 * assets just imported. Only done for 'replace' (not 'update'),
-                 * so updating with a new/changed package does not wipe out images
-                 * still referenced by previously imported (and still cached)
-                 * packages.
-                 */
-                if (
-                    mode === 'replace'
-                ) {
-
-                    await AssetCache().clear();
-                }
-
-
-                const results =
-                    await Neo4jImporter.import(
-                        this.getConnection()
-                    );
-
-
-                /*
-                 * Same behavior as the other import plugins:
-                 * status 0 is accepted as successful.
-                 *
-                 * A 603 partial import remains a failed import
-                 * for now.
-                 */
-                const successful =
-                    results.filter(
-                        (
-                            result:
-                                IRsp<TPigItem[]>
-                        ) =>
-                            result.ok
-                    );
-
-
-                const failed =
-                    results.filter(
-                        (
-                            result:
-                                IRsp<TPigItem[]>
-                        ) =>
-                            !result.ok
-                    );
-
-
-                const packages:
-                    APackage[] =
-                    successful
-                        .map(
-                            (
-                                result:
-                                    IRsp<TPigItem[]>
-                            ) => {
-
-                                const items =
-                                    result.response as
-                                        TPigItem[];
-
-
-                                return items?.[0] as
-                                    APackage;
-                            }
-                        )
-                        .filter(
-                            (
-                                item:
-                                    unknown
-                            ) =>
-                                item instanceof
-                                    APackage
-                        );
-
-
-                if (
-                    packages.length > 0
-                ) {
-
-                    /*
-                     * Store only the successfully imported packages in the item
-                     * cache, same as the other import plugins.
-                     */
-                    const items:
-                        TPigItem[] =
-                        packages.flatMap(
-                            pkg =>
-                                pkg.getItems()
-                        );
-
-
-                    const persisted =
-                        mode === 'update'
-                            ? await cache.update(
-                                items
-                            )
-                            : await cache.replace(
-                                items
-                            );
-
-
-                    const action =
-                        mode === 'update'
-                            ? 'updated'
-                            : 'imported';
-
-                    this.successMessage =
-                        `Successfully ${action} ${packages.length} ` +
-                        `CASCaRA package(s) from Neo4j.`;
-
-
-                    if (
-                        !persisted
-                    ) {
-
-                        this.errorMessages.push(
-                            'Warning: imported data could not be persisted ' +
-                            'to browser storage (IndexedDB).'
-                        );
-                    }
-
-
-                    if (
-                        failed.length > 0
-                    ) {
-
-                        this.errorMessages.push(
-                            ...failed.map(
-                                (
-                                    result:
-                                        IRsp<TPigItem[]>
-                                ) =>
-                                    result.statusText ||
-                                    `Neo4j import error (${result.status})`
-                            )
-                        );
-                    }
-
-
-                    /*
-                     * Same post-import navigation used by the existing
-                     * importer plugins.
-                     */
-                    setTimeout(
-                        async () => {
-
-                            await this.$router.push({
-                                name:
-                                    'Document'
-                            });
-
-
-                            this.dialog =
-                                false;
-
-
-                            this.onCancel();
-                        },
-                        DEF.timeBetweenPages
-                    );
-
-                } else {
-
-                    if (
-                        failed.length > 0
-                    ) {
-
-                        this.errorMessages =
-                            failed.map(
-                                (
-                                    result:
-                                        IRsp<TPigItem[]>
-                                ) =>
-                                    result.statusText ||
-                                    `Neo4j import error (${result.status})`
-                            );
-
-                    } else {
-
-                        this.errorMessages = [
-                            'No CASCaRA packages were found in Neo4j.'
-                        ];
-                    }
-
-
-                    /*
-                     * If all imports failed and the cache was meant to be fully
-                     * replaced, clear it (and the asset cache, already cleared
-                     * above) to avoid leaving stale data behind.
-                     */
-                    if (
-                        mode === 'replace'
-                    ) {
-
-                        await cache.clear();
-                    }
-                }
-
+                const results = await Neo4jImporter.import(this.getConnection(), { deferConstraints: true });
+                const count = await commitImport(results, [], mode);
+                const action = mode === 'update' ? 'updated' : 'imported';
+                this.successMessage = `Successfully ${action} ${count} CASCaRA package(s) from Neo4j.`;
+                setTimeout(async () => {
+                    await this.$router.push({ name: 'Document' });
+                    this.dialog = false;
+                    this.onCancel();
+                }, DEF.timeBetweenPages);
             } catch (error: any) {
 
                 this.errorMessages = [
