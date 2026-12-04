@@ -3,17 +3,11 @@ module.exports = {
     testMatch: ['<rootDir>/tests/**/*.spec.ts'],
     transform: {
         '^.+\\.vue$': '@vue/vue3-jest',
-        '^.+\\.tsx?$': 'ts-jest'
+        '^.+\\.tsx?$': ['ts-jest', { tsconfig: './tsconfig.jest.json' }]
     },
     moduleFileExtensions: ['vue', 'ts', 'tsx', 'js', 'jsx', 'json'],
     moduleNameMapper: {
         '^@cascara/common/(.*)$': '<rootDir>/../common/src/$1',
         '^@/(.*)$': '<rootDir>/src/$1'
-    },
-    globals: {
-        'ts-jest': {
-            tsconfig: './tsconfig.jest.json',
-            isolatedModules: true
-        }
     }
 };

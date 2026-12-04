@@ -1,0 +1,693 @@
+
+@prefix cas: <https://product-information-graph.org/semantic-infrastructure/2026-11-03/cas-jsonld#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix mvf: <https://www.omg.org/spec/MVF/MultipleVocabularyFacility/> .
+@prefix mvf-trm: <https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xs: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dash: <http://datashapes.org/dash#> .
+
+cas:CASCaRA-Semantic-Infrastructure_ontology
+	a owl:Ontology ;
+	dcterms:contributor "mailto:Oskar.Dungern@gfse.org"^^xs:anyURI ,
+		"mailto:Michael.Kirsch@prostep.com"^^xs:anyURI ;
+	dcterms:license "https://creativecommons.org/licenses/by-sa/4.0/"^^xs:anyURI ;
+	owl:versionInfo "2026-11-25" .
+
+cas:CASCaRA-Semantic-Infrastructure
+	a cas:Package ;
+	rdfs:label "CASCaRA Semantic Infrastructure"@en ;
+	rdfs:comment "Defines reserved types to more easily interpret a CASCaRA Graph."@en ;
+	dcterms:modified "2026-02-10T00:00:00.000Z"^^xs:dateTime .
+
+#################################################################
+# Graph Items
+#################################################################
+
+cas:Enumeration
+	a owl:Class ;
+	rdfs:label "Enumeration"@en ;
+	skos:definition "A CASCaRA meta-model item used for enumerations; is the top-level type of optional enumeration subtypes."@en ;
+	sh:datatype xs:anyType .
+
+mvf:TermStatus
+	a owl:Class ;
+	rdfs:subClassOf cas:Enumeration ;
+	rdfs:label "Term Status"@en ;
+	skos:definition "The standing of a term within its vocabulary."@en ;
+	sh:datatype xs:string ;
+	owl:anyOf (
+		cas:experimental
+		cas:submitted
+		cas:released
+		cas:deprecated
+	) .
+cas:experimental
+	a mvf:TermStatus ;
+	rdfs:label "experimental"@en .
+cas:submitted
+	a mvf:TermStatus ;
+	rdfs:label "submitted"@en .
+cas:released
+	a mvf:TermStatus ;
+	rdfs:label "released"@en .
+cas:deprecated
+	a mvf:TermStatus ;
+	rdfs:label "deprecated"@en .
+
+mvf:AcceptabilityRating
+	a owl:Class ;
+	rdfs:subClassOf cas:Enumeration ;
+	rdfs:label "Acceptability Rating"@en ;
+	skos:definition "A rating indicating a term's acceptability within a vocabulary."@en ;
+	sh:datatype xs:string ;
+	owl:anyOf (
+		mvf-trm:preferred
+		mvf-trm:admitted
+		mvf-trm:deprecated
+	) .
+mvf-trm:preferred
+	a mvf:AcceptabilityRating ;
+	rdfs:label "preferred"@en .
+mvf-trm:admitted
+	a mvf:AcceptabilityRating ;
+	rdfs:label "admitted"@en .
+mvf-trm:deprecated
+	a mvf:AcceptabilityRating ;
+	rdfs:label "deprecated"@en .
+
+cas:Entity
+	a owl:Class ;
+	rdfs:label "Entity"@en ;
+	skos:definition "A CASCaRA meta-model item used for entities (aka resources or artifacts); is abstract and the top-level type of all entity subtypes."@en .
+
+cas:Relationship
+	a owl:Class ;
+	rdfs:label "Relationship"@en ;
+	skos:definition "A CASCaRA meta-model item used for relationships; is abstract and the top-level type of all relationship subtypes."@en .
+
+cas:Property
+	a owl:DatatypeProperty ;
+	rdfs:label "Property"@en ;
+	skos:definition "A CASCaRA meta-model item used for properties; is abstract and the top-level type of all property subtypes."@en .
+
+cas:Link
+	a owl:ObjectProperty ;
+	rdfs:label "Link"@en ;
+	skos:definition "A CASCaRA meta-model item connecting a reified relationship with its source or target. Also connects an organizer to a model element"@en ;
+	rdfs:range [ owl:unionOf ( cas:Entity cas:Relationship ) ] .
+
+cas:Collection
+	a owl:Class ;
+	rdfs:subClassOf cas:Entity ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ;
+	rdfs:label "Collection"@en ;
+	skos:definition "<p>A CASCaRA type for elements collecting entities and relationships, for example a list of requirements or diagrams using a certain notation. It corresponds to a <a href=\"https://camunda.com/bpmn/reference/\">'Group'</a> in BPMN Diagrams.</p><p>BPMN: An arbitrary set of objects can be defined as a Group to show that they logically belong together. <small>(<i>source: <a href=\"http://www.bpmn-tool.com/en/tutorial/\">BPMN Tutorial</a></i>)</small></p>"@en ,
+		"<p>Ein CASCaRA-Typ für Elemente, die Entitäten und Beziehungen zusammenfassen, beispielsweise eine Liste von Anforderungen oder Diagramme einer bestimmten Notation. Sie entspricht einer <a href=\"https://camunda.com/bpmn/reference/\">'Gruppe'</a> in BPMN Diagrammen. <small>(<i>source: <a href=\"http://www.bpmn-tool.com/en/tutorial/\">BPMN Tutorial</a></i>)</small></p>"@de ,
+		"<p>Un type CASCaRA permettant de regrouper des entités et des relations, par exemple une liste d'exigences ou des diagrammes utilisant une notation donnée. Elle correspond à un <a href=\"https://camunda.com/bpmn/reference/\">'groupe'</a> dans les diagrammes BPMN. <small>(<i>source: <a href=\"http://www.bpmn-tool.com/en/tutorial/\">BPMN Tutoriel</a></i>)</small></p>"@fr ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] .
+
+cas:Collection_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:Collection ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
+	sh:property cas:Category_shape .
+
+cas:Organizer
+	a owl:Class ;
+	rdfs:subClassOf cas:Entity ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ;
+	rdfs:label "Organizer"@en ;
+	skos:definition "A CASCaRA type for elements organizing entities and relationships; is abstract. An example is a list of requirements or a diagram using a certain notation."@en ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] .
+
+cas:Organizer_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:Organizer ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
+	sh:property cas:Category_shape .
+
+cas:Package
+	a owl:Class ;
+	rdfs:subClassOf cas:Organizer ,
+		[ a owl:Restriction ; owl:onProperty dcterms:abstract ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:contributor ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:license ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ;
+	rdfs:label "Package"@en ;
+	skos:definition "A CASCaRA meta-model item used for packages comprising entities, relationships and potentially nested packages, both classes and instances." ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dcterms:abstract ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:contributor ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:license ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] .
+
+cas:Package_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:Package ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) .
+
+cas:Manifest-RAS30
+	a owl:Class ;
+	rdfs:subClassOf cas:Package ,
+		[ a owl:Restriction ; owl:onProperty dcterms:abstract ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:contributor ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:license ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ;
+	rdfs:label "RAS 3.0 Manifest"@en ;
+	skos:definition "A package holding the Reusable Asset Specification 3.0 (RAS 3.0) core metadata fields describing an asset's identity, stewardship, versioning, lifecycle and governance."@en ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dcterms:abstract ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:contributor ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:license ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] .
+
+cas:Manifest-RAS30_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:Manifest-RAS30 ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
+	sh:property [ sh:path dcterms:abstract ] ;
+	sh:property [ sh:path dcterms:contributor ] ;
+	sh:property [ sh:path dcterms:license ] ;
+	sh:property cas:Category_shape .
+
+cas:PackageRoot
+	a owl:Class ;
+	rdfs:subClassOf cas:Organizer ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] ;
+	rdfs:label "Package Root"@en ;
+	skos:definition "A subtype of CASCaRA organizer serving as a root for trees and tables."@en ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+
+cas:PackageRoot_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:PackageRoot ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
+	sh:property cas:Category_shape ;
+	sh:property cas:lists_shape .
+
+cas:Tree
+	a owl:Class ;
+	rdfs:subClassOf cas:Organizer ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] ;
+	rdfs:label "Tree"@en ;
+	skos:definition "A subtype of cas:Organizer for strictly hierarchical data structures referencing entities and relationships."@en ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+
+cas:Tree_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:Tree ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
+	sh:property cas:Category_shape ;
+	sh:property cas:lists_shape .
+
+cas:View
+	a owl:Class ;
+	rdfs:subClassOf cas:Organizer ,
+		[ a owl:Restriction ; owl:onProperty cas:Diagram ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:shows ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:depicts ; owl:allValuesFrom cas:Entity ] ;
+	rdfs:label "View"@en ;
+	skos:definition "A PIG organizer class representing a diagram with certain model-elements for a given communication purpose."@en ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Diagram ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:shows ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:depicts ; owl:allValuesFrom cas:Entity ] ;
+	cas:icon "▣" .
+
+cas:View_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:View ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
+	sh:property cas:Diagram_shape ;
+	sh:property cas:Category_shape ;
+	sh:property cas:shows_shape ;
+	sh:property cas:depicts_shape .
+
+cas:Table
+	a owl:Class ;
+	rdfs:subClassOf cas:Organizer ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] ;
+	rdfs:label "Table"@en ;
+	skos:definition "A subtype of cas:Organizer representing a table showing selected model elements."@en ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+
+cas:Table_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:Table ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
+	sh:property cas:Category_shape ;
+	sh:property cas:lists_shape .
+
+cas:Outline
+	a owl:Class ;
+	rdfs:subClassOf cas:Organizer ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] ;
+	rdfs:label "Outline"@en ;
+	skos:definition "A subtype of cas:Tree comprising all information items of a human-readable document. As usual, the outline is hierarchically organized."@en ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+
+cas:Outline_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:Outline ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
+	sh:property cas:Category_shape ;
+	sh:property cas:lists_shape .
+
+cas:Paragraph
+	a owl:Class ;
+	rdfs:subClassOf cas:Outline ,
+		[ a owl:Restriction ; owl:onProperty cas:Diagram ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] ;
+	rdfs:label "Paragraph"@en ,
+		"Textabsatz"@de ,
+		"Paragraphe"@fr ;
+	skos:definition "<p>A 'Paragraph' is an unspecified information in a document at any level.</p>"@en ,
+		"<p>Ein 'Textabschnitt' in einem Dokument auf beliebiger Ebene.</p>"@de ;
+	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Diagram ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
+		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+
+cas:Paragraph_shape
+	a sh:NodeShape ;
+	sh:targetClass cas:Paragraph ;
+	sh:or ( [ sh:path rdfs:label ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
+	sh:property cas:Diagram_shape ;
+	sh:property cas:Category_shape ;
+	sh:property cas:lists_shape .
+
+cas:linksSource
+	a owl:ObjectProperty ;
+	rdfs:subPropertyOf cas:Link ;
+	rdfs:label "to source"@en ;
+	skos:definition "Connects the source of a reified relationship."@en ;
+	rdfs:range [ owl:unionOf ( cas:Entity cas:Relationship ) ] .
+
+cas:linksTarget
+	a owl:ObjectProperty ;
+	rdfs:subPropertyOf cas:Link ;
+	rdfs:label "to target"@en ;
+	skos:definition "Connects the target of a reified relationship or an organizer."@en ;
+	rdfs:range [ owl:unionOf ( cas:Entity cas:Relationship ) ] .
+
+cas:linksEnumeration
+	a owl:ObjectProperty ;
+	rdfs:subPropertyOf cas:Link ;
+	rdfs:label "to enumeration"@en ;
+	skos:definition "Connects an enumeration of values."@en ;
+	rdfs:range cas:Enumeration .
+
+cas:linksEnumeration_shape
+	a sh:PropertyShape ;
+	sh:path cas:linksEnumeration ;
+	sh:class cas:Enumeration .
+
+mvf:hasStatus
+	a owl:ObjectProperty ;
+	rdfs:subPropertyOf cas:linksEnumeration ;
+	rdfs:label "has status"@en ;
+	skos:definition "Associates a term with its status."@en ;
+	rdfs:range mvf:TermStatus .
+
+mvf:hasStatus_shape
+	a sh:PropertyShape ;
+	sh:path mvf:hasStatus ;
+	sh:class mvf:TermStatus .
+
+mvf-trm:hasAcceptabilityRating
+	a owl:ObjectProperty ;
+	rdfs:subPropertyOf cas:linksEnumeration ;
+	rdfs:label "has acceptability rating"@en ;
+	skos:definition "Associates a term with its acceptability rating within a vocabulary."@en ;
+	rdfs:range mvf:AcceptabilityRating .
+
+mvf-trm:hasAcceptabilityRating_shape
+	a sh:PropertyShape ;
+	sh:path mvf-trm:hasAcceptabilityRating ;
+	sh:class mvf:AcceptabilityRating .
+
+cas:lists
+	a owl:ObjectProperty ;
+	rdfs:subPropertyOf cas:linksTarget ;
+	rdfs:label "lists"@en ;
+	skos:definition "Lists an entity, a relationship or a subordinated organizer."@en ;
+	rdfs:range [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] .
+
+cas:lists_shape
+	a sh:PropertyShape ;
+	sh:path cas:lists ;
+	sh:or ( [ sh:class cas:Entity ] [ sh:class cas:Relationship ] [ sh:class cas:Organizer ] ) .
+
+cas:shows
+	a owl:ObjectProperty ;
+	rdfs:subPropertyOf cas:linksTarget ;
+	rdfs:label "shows" ;
+	skos:definition "Shows an entity or a relationship." ;
+	rdfs:range [ owl:unionOf ( cas:Entity cas:Relationship ) ] .
+
+cas:shows_shape
+	a sh:PropertyShape ;
+	sh:path cas:shows ;
+	sh:or ( [ sh:class cas:Entity ] [ sh:class cas:Relationship ] ) .
+
+cas:depicts
+	a owl:ObjectProperty ;
+	rdfs:subPropertyOf cas:linksTarget ;
+	rdfs:label "depicts" ;
+	skos:definition "Depicts an entity; inverse of uml:ownedDiagram." ;
+	rdfs:range cas:Entity .
+
+cas:depicts_shape
+	a sh:PropertyShape ;
+	sh:path cas:depicts ;
+	sh:class cas:Entity .
+
+cas:Diagram
+	a owl:DatatypeProperty ;
+	rdfs:subPropertyOf cas:Property ;
+	rdfs:label "Diagram"@en ;
+	skos:definition "A diagram illustrating the resource or a link to a diagram."@en .
+
+cas:Diagram_shape
+	a sh:PropertyShape ;
+	sh:path cas:Diagram ;
+	sh:datatype xs:string .
+
+cas:Category
+	a owl:DatatypeProperty ;
+	rdfs:subPropertyOf cas:Property ;
+	rdfs:label "Category"@en ;
+	skos:definition "Specifies a category for an entity or relationship."@en .
+
+cas:Category_shape
+	a sh:PropertyShape ;
+	sh:path cas:Category ;
+	sh:datatype xs:string ;
+	sh:minCount "0" ;
+	sh:maxCount "1" ;
+	sh:maxLength "32" .
+
+
+#################################################################
+# Metamodel Class Shapes
+#################################################################
+
+cas:Property_class_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subPropertyOf ;
+	sh:targetClass owl:DatatypeProperty ;
+	sh:closed "true" ;
+	sh:ignoredProperties ( rdf:type ) ;
+	sh:or ( [ sh:path rdf:type ; sh:hasValue owl:DatatypeProperty ] [ sh:path rdfs:subPropertyOf ; sh:minCount 1 ] ) ;
+	sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ] ;
+	sh:property [ sh:path rdfs:comment ; sh:maxCount 1 ] ;
+	sh:property [ sh:path skos:definition ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:revision ; sh:maxCount 1 ; sh:datatype xs:string ] ;
+	sh:property [ sh:path cas:priorRevision ] ;
+	sh:property [ sh:path dcterms:modified ; sh:maxCount 1 ; sh:datatype xs:dateTime ] ;
+	sh:property [ sh:path dcterms:creator ; sh:maxCount 1 ] ;
+	sh:property [ sh:path sh:defaultValue ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:composes ] ;
+	sh:property [ sh:path cas:itemType ; sh:maxCount 1 ] .
+
+cas:Property_shape_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subPropertyOf ;
+	sh:targetClass owl:DatatypeProperty ;
+	sh:sparql [
+		sh:message "Property class must have a corresponding PropertyShape with at least sh:datatype defined" ;
+		sh:select """
+			SELECT $this
+			WHERE {
+				FILTER NOT EXISTS {
+					?shape a sh:PropertyShape ;
+						sh:path $this ;
+						sh:datatype ?dt .
+				}
+			}
+		"""
+	] .
+
+cas:Link_class_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subPropertyOf ;
+	sh:targetClass owl:ObjectProperty ;
+	sh:closed "true" ;
+	sh:ignoredProperties ( rdf:type ) ;
+	sh:or ( [ sh:path rdf:type ; sh:hasValue owl:ObjectProperty ] [ sh:path rdfs:subPropertyOf ; sh:minCount 1 ] ) ;
+	sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ] ;
+	sh:property [ sh:path rdfs:range ; sh:minCount 1 ] ;
+	sh:property [ sh:path rdfs:comment ; sh:maxCount 1 ] ;
+	sh:property [ sh:path skos:definition ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:revision ; sh:maxCount 1 ; sh:datatype xs:string ] ;
+	sh:property [ sh:path cas:priorRevision ] ;
+	sh:property [ sh:path dcterms:modified ; sh:maxCount 1 ; sh:datatype xs:dateTime ] ;
+	sh:property [ sh:path dcterms:creator ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:itemType ; sh:maxCount 1 ] .
+
+cas:Link_shape_requirement_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subPropertyOf ;
+	sh:targetClass owl:ObjectProperty ;
+	sh:sparql [
+		sh:message "Link class must have a corresponding PropertyShape with at least sh:class or sh:or constraint defined" ;
+		sh:select """
+			SELECT $this
+			WHERE {
+				FILTER NOT EXISTS {
+					?shape a sh:PropertyShape ;
+						sh:path $this .
+					FILTER ( EXISTS { ?shape sh:class ?c } || EXISTS { ?shape sh:or ?o } )
+				}
+			}
+		"""
+	] .
+
+cas:Enumeration_class_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subClassOf ;
+	sh:targetClass owl:Class ;
+	sh:closed "true" ;
+	sh:ignoredProperties ( rdf:type ) ;
+	sh:or ( [ sh:path rdf:type ; sh:hasValue owl:Class ] [ sh:path rdfs:subClassOf ; sh:minCount 1 ] ) ;
+	sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:enumeratedValue ; sh:minCount 1 ] ;
+	sh:property [ sh:path rdfs:comment ; sh:maxCount 1 ] ;
+	sh:property [ sh:path skos:definition ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:revision ; sh:maxCount 1 ; sh:datatype xs:string ] ;
+	sh:property [ sh:path cas:priorRevision ] ;
+	sh:property [ sh:path dcterms:modified ; sh:maxCount 1 ; sh:datatype xs:dateTime ] ;
+	sh:property [ sh:path dcterms:creator ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:itemType ; sh:maxCount 1 ] .
+
+cas:Enumeration_shape_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subClassOf ;
+	sh:targetClass owl:Class ;
+	sh:sparql [
+		sh:message "Enumeration class must have at least one valid enumeratedValue" ;
+		sh:select """
+			SELECT $this
+			WHERE {
+				FILTER NOT EXISTS {
+					$this cas:enumeratedValue ?value .
+				}
+			}
+		"""
+	] .
+
+cas:Entity_class_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subClassOf ;
+	sh:targetClass cas:Entity ;
+	sh:closed "true" ;
+	sh:ignoredProperties ( rdf:type ) ;
+	sh:or ( [ sh:path rdf:type ; sh:hasValue owl:Class ] [ sh:path rdfs:subClassOf ; sh:minCount 1 ] ) ;
+	sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ] ;
+	sh:property [ sh:path rdfs:comment ; sh:maxCount 1 ] ;
+	sh:property [ sh:path skos:definition ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:revision ; sh:maxCount 1 ; sh:datatype xs:string ] ;
+	sh:property [ sh:path cas:priorRevision ] ;
+	sh:property [ sh:path dcterms:modified ; sh:maxCount 1 ; sh:datatype xs:dateTime ] ;
+	sh:property [ sh:path dcterms:creator ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:icon ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:itemType ; sh:maxCount 1 ] .
+
+cas:Entity_shape_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subClassOf ;
+	sh:targetClass cas:Entity ;
+	sh:sparql [
+		sh:message "Entity class should have a corresponding NodeShape with sh:targetClass constraint" ;
+		sh:select """
+			SELECT $this
+			WHERE {
+				FILTER NOT EXISTS {
+					?shape a sh:NodeShape ;
+						sh:targetClass $this .
+				}
+			}
+		"""
+	] ;
+	sh:sparql [
+		sh:message "Entity shape should have sh:property for each enumeratedProperty defined in the class" ;
+		sh:select """
+			SELECT $this ?prop
+			WHERE {
+				$this cas:enumeratedProperty ?prop .
+				FILTER NOT EXISTS {
+					?shape a sh:NodeShape ;
+						sh:targetClass $this ;
+						sh:property ?propShape .
+					?propShape sh:path ?prop .
+				}
+			}
+		"""
+	] ;
+	sh:sparql [
+		sh:message "Entity shape should have sh:property for each enumeratedTargetLink defined in the class" ;
+		sh:select """
+			SELECT $this ?link
+			WHERE {
+				$this cas:enumeratedTargetLink ?link .
+				FILTER NOT EXISTS {
+					?shape a sh:NodeShape ;
+						sh:targetClass $this ;
+						sh:property ?linkShape .
+					?linkShape sh:path ?link .
+				}
+			}
+		"""
+	] .
+
+cas:Relationship_class_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subClassOf ;
+	sh:targetClass cas:Relationship ;
+	sh:closed "true" ;
+	sh:ignoredProperties ( rdf:type ) ;
+	sh:or ( [ sh:path rdf:type ; sh:hasValue owl:Class ] [ sh:path rdfs:subClassOf ; sh:minCount 1 ] ) ;
+	sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ] ;
+	sh:property [ sh:path rdfs:comment ; sh:maxCount 1 ] ;
+	sh:property [ sh:path skos:definition ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:revision ; sh:maxCount 1 ; sh:datatype xs:string ] ;
+	sh:property [ sh:path cas:priorRevision ] ;
+	sh:property [ sh:path dcterms:modified ; sh:maxCount 1 ; sh:datatype xs:dateTime ] ;
+	sh:property [ sh:path dcterms:creator ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:icon ; sh:maxCount 1 ] ;
+	sh:property [ sh:path cas:itemType ; sh:maxCount 1 ] .
+
+cas:Relationship_shape_shape
+	a sh:NodeShape ;
+	sh:targetSubjectsOf rdfs:subClassOf ;
+	sh:targetClass cas:Relationship ;
+	sh:sparql [
+		sh:message "Relationship class should have a corresponding NodeShape with sh:targetClass constraint" ;
+		sh:select """
+			SELECT $this
+			WHERE {
+				FILTER NOT EXISTS {
+					?shape a sh:NodeShape ;
+						sh:targetClass $this .
+				}
+			}
+		"""
+	] ;
+	sh:sparql [
+		sh:message "Relationship shape should have sh:property for each enumeratedProperty defined in the class" ;
+		sh:select """
+			SELECT $this ?prop
+			WHERE {
+				$this cas:enumeratedProperty ?prop .
+				FILTER NOT EXISTS {
+					?shape a sh:NodeShape ;
+						sh:targetClass $this ;
+						sh:property ?propShape .
+					?propShape sh:path ?prop .
+				}
+			}
+		"""
+	] ;
+	sh:sparql [
+		sh:message "Relationship shape should have sh:property for each enumeratedSourceLink defined in the class" ;
+		sh:select """
+			SELECT $this ?link
+			WHERE {
+				$this cas:enumeratedSourceLink ?link .
+				FILTER NOT EXISTS {
+					?shape a sh:NodeShape ;
+						sh:targetClass $this ;
+						sh:property ?linkShape .
+					?linkShape sh:path ?link .
+				}
+			}
+		"""
+	] ;
+	sh:sparql [
+		sh:message "Relationship shape should have sh:property for each enumeratedTargetLink defined in the class" ;
+		sh:select """
+			SELECT $this ?link
+			WHERE {
+				$this cas:enumeratedTargetLink ?link .
+				FILTER NOT EXISTS {
+					?shape a sh:NodeShape ;
+						sh:targetClass $this ;
+						sh:property ?linkShape .
+					?linkShape sh:path ?link .
+				}
+			}
+		"""
+	] .
+

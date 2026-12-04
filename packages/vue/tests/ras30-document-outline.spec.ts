@@ -6,6 +6,8 @@ import PageDocument from '../src/components/PageDocument.vue';
 import { ItemCache } from '../src/stores/item-cache';
 import { APackage } from '../../common/src/schema/pig/ts/pig-metaclasses';
 import { IRas30Core, Ras30Importer } from '../../common/src/import/ras30/import-ras30';
+// Page tests do not install Vuetify; these stubs resolve its components and retain outline slots.
+import { vuetifyLayoutStubs } from './vuetify-layout-stubs';
 
 const dataDir = path.resolve(__dirname, '../../common/data/RAS30');
 const files = fs.readdirSync(dataDir).filter(file => file.toLowerCase().endsWith('.json'));
@@ -16,7 +18,7 @@ test.each(files)('renders RAS entities under the manifest without a recycle bin:
     const pkg = new APackage().setJSONLD(Ras30Importer.transform(data), { checkConstraints: [] });
     expect(pkg.status().ok).toBe(true);
     ItemCache().items = pkg.getItems();
-    const wrapper = shallowMount(PageDocument);
+    const wrapper = shallowMount(PageDocument, { global: { stubs: vuetifyLayoutStubs } });
     try {
         const outline = wrapper.getComponent({ name: 'NavOutline' }).props('nodes');
         expect(outline).toHaveLength(1);

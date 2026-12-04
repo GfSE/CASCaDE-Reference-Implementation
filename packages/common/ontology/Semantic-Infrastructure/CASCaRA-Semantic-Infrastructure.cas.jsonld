@@ -2,6 +2,8 @@
   "@context": {
     "cas": "https://product-information-graph.org/semantic-infrastructure/2026-11-03/cas-jsonld#",
     "dcterms": "http://purl.org/dc/terms/",
+    "mvf": "https://www.omg.org/spec/MVF/MultipleVocabularyFacility/",
+    "mvf-trm": "https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/",
     "owl": "http://www.w3.org/2002/07/owl#",
     "sh": "http://www.w3.org/ns/shacl#",
     "skos": "http://www.w3.org/2004/02/skos/core#",
@@ -28,15 +30,132 @@
           "@language": "en"
         }
       ],
-      "sh:datatype": {
-        "@id": "xs:anyType"
+	  "sh:datatype": {
+		"@id": "xs:anyType"
 	  }
-    },
+	},
     {
-      "@id": "cas:Entity",
-      "@type": "owl:Class",
-      "cas:itemType": {
-        "@id": "cas:Entity"
+        "@id": "mvf:TermStatus",
+        "@type": "owl:Class",
+        "cas:itemType": {
+            "@id": "cas:Enumeration"
+        },
+        "cas:specializes": {
+            "@id": "cas:Enumeration"
+        },
+        "dcterms:title": [
+            {
+                "@value": "Term Status",
+                "@language": "en"
+            }
+        ],
+        "skos:definition": [
+            {
+                "@value": "The standing of a term within its vocabulary.",
+                "@language": "en"
+            }
+        ],
+        "sh:datatype": {
+            "@id": "xs:string"
+        },
+        "cas:enumeratedValue": [
+            {
+                "@id": "cas:experimental",
+                "dcterms:title": [
+                    {
+                        "@value": "experimental",
+                        "@language": "en"
+                    }
+                ]
+            },
+            {
+                "@id": "cas:submitted",
+                "dcterms:title": [
+                    {
+                        "@value": "submitted",
+                        "@language": "en"
+                    }
+                ]
+            },
+            {
+                "@id": "cas:released",
+                "dcterms:title": [
+                    {
+                        "@value": "released",
+                        "@language": "en"
+                    }
+                ]
+            },
+            {
+                "@id": "cas:deprecated",
+                "dcterms:title": [
+                    {
+                        "@value": "deprecated",
+                        "@language": "en"
+                    }
+				]
+			}
+		]
+	},
+	{
+		"@id": "mvf:AcceptabilityRating",
+		"@type": "owl:Class",
+		"cas:itemType": {
+			"@id": "cas:Enumeration"
+		},
+		"cas:specializes": {
+			"@id": "cas:Enumeration"
+		},
+		"dcterms:title": [
+			{
+				"@value": "Acceptability Rating",
+				"@language": "en"
+			}
+		],
+		"skos:definition": [
+			{
+				"@value": "A rating indicating a term's acceptability within a vocabulary.",
+				"@language": "en"
+			}
+		],
+		"sh:datatype": {
+			"@id": "xs:string"
+		},
+		"cas:enumeratedValue": [
+			{
+				"@id": "mvf-trm:preferred",
+				"dcterms:title": [
+					{
+						"@value": "preferred",
+						"@language": "en"
+					}
+				]
+			},
+			{
+				"@id": "mvf-trm:admitted",
+				"dcterms:title": [
+					{
+						"@value": "admitted",
+						"@language": "en"
+					}
+				]
+			},
+			{
+				"@id": "mvf-trm:deprecated",
+				"dcterms:title": [
+					{
+						"@value": "deprecated",
+						"@language": "en"
+					}
+				]
+			}
+		]
+	},
+	{
+	  "@id": "cas:Entity",
+	  "@type": "owl:Class",
+	  "cas:itemType": {
+		"@id": "cas:Entity"
       },
       "dcterms:title": [
         {
@@ -535,13 +654,67 @@
       ],
       "skos:definition": [
         {
-          "@value": "Connects the enumeration of values.",
+          "@value": "Connects an enumeration of values.",
           "@language": "en"
         }
       ],
       "cas:enumeratedEndpoint": [
         {
           "@id": "cas:Enumeration"
+        }
+      ]
+    },
+    {
+      "@id": "mvf:hasStatus",
+      "@type": "owl:ObjectProperty",
+      "cas:itemType": {
+        "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "cas:linksEnumeration"
+      },
+      "dcterms:title": [
+        {
+          "@value": "has status",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "Associates a term with its status.",
+          "@language": "en"
+        }
+      ],
+      "cas:enumeratedEndpoint": [
+        {
+          "@id": "mvf:TermStatus"
+        }
+      ]
+    },
+    {
+      "@id": "mvf-trm:hasAcceptabilityRating",
+      "@type": "owl:ObjectProperty",
+      "cas:itemType": {
+        "@id": "cas:Link"
+      },
+      "cas:specializes": {
+        "@id": "cas:linksEnumeration"
+      },
+      "dcterms:title": [
+        {
+          "@value": "has acceptability rating",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "Associates a term with its acceptability rating within a vocabulary.",
+          "@language": "en"
+        }
+      ],
+      "cas:enumeratedEndpoint": [
+        {
+          "@id": "mvf:AcceptabilityRating"
         }
       ]
     },

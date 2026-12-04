@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cas:aPackage
+	xmlns:cas="https://product-information-graph.org/semantic-infrastructure/2026-11-03/cas-jsonld#"
+	xmlns:dcterms="http://purl.org/dc/terms/"
+	xmlns:mvf="https://www.omg.org/spec/MVF/MultipleVocabularyFacility/"
+	xmlns:mvf-trm="https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/"
+	xmlns:owl="http://www.w3.org/2002/07/owl#"
+	xmlns:sh="http://www.w3.org/ns/shacl#"
+	xmlns:skos="http://www.w3.org/2004/02/skos/core#"
+	xmlns:xs="http://www.w3.org/2001/XMLSchema#"
+	xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+	id="cas:CASCaRA-Semantic-Infrastructure"
+	rdf:type="cas:Package">
+
+	<dcterms:title xml:lang="en">CASCaRA Semantic Infrastructure</dcterms:title>
+	<dcterms:description xml:lang="en">Defines reserved types to more easily interpret a CASCaRA Graph.</dcterms:description>
+	<dcterms:modified>2026-02-10T00:00:00.000Z</dcterms:modified>
+	<cas:aProperty rdf:type="dcterms:contributor">
+		<value>mailto:Oskar.Dungern@gfse.org</value>
+		<value>mailto:Michael.Kirsch@prostep.com</value>
+	</cas:aProperty>
+	<cas:aProperty rdf:type="dcterms:license">
+		<value>https://creativecommons.org/licenses/by-sa/4.0/</value>
+	</cas:aProperty>
+
+	<graph>
+	<cas:Enumeration id="cas:Enumeration" rdf:type="owl:Class">
+		<dcterms:title xml:lang="en">Enumeration</dcterms:title>
+		<skos:definition xml:lang="en">A CASCaRA meta-model item used for enumerations; is the top-level type of optional enumeration subtypes.</skos:definition>
+		<xs:simpleType>
+			<xs:restriction base="xs:anyType"/>
+		</xs:simpleType>
+	</cas:Enumeration>
+	<cas:Enumeration id="mvf:TermStatus" rdf:type="owl:Class">
+		<dcterms:title xml:lang="en">Term Status</dcterms:title>
+		<skos:definition xml:lang="en">The standing of a term within its vocabulary.</skos:definition>
+		<cas:specializes>cas:Enumeration</cas:specializes>
+		<xs:simpleType>
+			<xs:restriction base="xs:string"/>
+		</xs:simpleType>
+		<cas:enumeratedValue id="cas:experimental">
+			<dcterms:title xml:lang="en">experimental</dcterms:title>
+		</cas:enumeratedValue>
+		<cas:enumeratedValue id="cas:submitted">
+			<dcterms:title xml:lang="en">submitted</dcterms:title>
+		</cas:enumeratedValue>
+		<cas:enumeratedValue id="cas:released">
+			<dcterms:title xml:lang="en">released</dcterms:title>
+		</cas:enumeratedValue>
+		<cas:enumeratedValue id="cas:deprecated">
+			<dcterms:title xml:lang="en">deprecated</dcterms:title>
+		</cas:enumeratedValue>
+	</cas:Enumeration>
+	<cas:Enumeration id="mvf:AcceptabilityRating" rdf:type="owl:Class">
+		<dcterms:title xml:lang="en">Acceptability Rating</dcterms:title>
+		<skos:definition xml:lang="en">A rating indicating a term's acceptability within a vocabulary.</skos:definition>
+		<cas:specializes>cas:Enumeration</cas:specializes>
+		<xs:simpleType>
+			<xs:restriction base="xs:string"/>
+		</xs:simpleType>
+		<cas:enumeratedValue id="mvf-trm:preferred">
+			<dcterms:title xml:lang="en">preferred</dcterms:title>
+		</cas:enumeratedValue>
+		<cas:enumeratedValue id="mvf-trm:admitted">
+			<dcterms:title xml:lang="en">admitted</dcterms:title>
+		</cas:enumeratedValue>
+		<cas:enumeratedValue id="mvf-trm:deprecated">
+			<dcterms:title xml:lang="en">deprecated</dcterms:title>
+		</cas:enumeratedValue>
+	</cas:Enumeration>
+	<cas:Entity id="cas:Entity" rdf:type="owl:Class">
+		<dcterms:title xml:lang="en">Entity</dcterms:title>
+		<skos:definition xml:lang="en">A CASCaRA meta-model item used for entities (aka resources or artifacts); is abstract and the top-level type of all entity subtypes.</skos:definition>
+		<cas:enumeratedProperty>
+			<idRef>cas:Property</idRef>
+		</cas:enumeratedProperty>
+		<cas:enumeratedTargetLink>
+			<idRef>cas:linksTarget</idRef>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Relationship id="cas:Relationship" rdf:type="owl:Class">
+		<dcterms:title xml:lang="en">Relationship</dcterms:title>
+		<skos:definition xml:lang="en">A CASCaRA meta-model item used for relationships; is abstract and the top-level type of all relationship subtypes.</skos:definition>
+		<cas:enumeratedProperty>
+			<idRef>cas:Property</idRef>
+		</cas:enumeratedProperty>
+		<cas:enumeratedSourceLink>
+			<idRef>cas:linksSource</idRef>
+		</cas:enumeratedSourceLink>
+		<cas:enumeratedTargetLink>
+			<idRef>cas:linksTarget</idRef>
+		</cas:enumeratedTargetLink>
+	</cas:Relationship>
+	<cas:Property id="cas:Property" rdf:type="owl:DatatypeProperty">
+		<dcterms:title xml:lang="en">Property</dcterms:title>
+		<skos:definition xml:lang="en">A CASCaRA meta-model item used for properties; is abstract and the top-level type of all property subtypes.</skos:definition>
+		<xs:simpleType>
+			<xs:restriction base="xs:anyType"/>
+		</xs:simpleType>
+	</cas:Property>
+	<cas:Link id="cas:Link" rdf:type="owl:ObjectProperty">
+		<dcterms:title xml:lang="en">Link</dcterms:title>
+		<skos:definition xml:lang="en">A CASCaRA meta-model item connecting a reified relationship with its source or target. Also connects an organizer to a model element</skos:definition>
+		<cas:enumeratedEndpoint>
+			<idRef>cas:Entity</idRef>
+			<idRef>cas:Relationship</idRef>
+		</cas:enumeratedEndpoint>
+	</cas:Link>
+	<cas:Entity id="cas:Collection" rdf:type="owl:Class">
+		<cas:specializes>cas:Entity</cas:specializes>
+		<dcterms:title xml:lang="en">Collection</dcterms:title>
+		<skos:definition xml:lang="en">&lt;p&gt;A CASCaRA type for elements collecting entities and relationships, for example a list of requirements or diagrams using a certain notation. It corresponds to a &lt;a href="https://camunda.com/bpmn/reference/"&gt;'Group'&lt;/a&gt; in BPMN Diagrams.&lt;/p&gt;&lt;p&gt;BPMN: An arbitrary set of objects can be defined as a Group to show that they logically belong together. &lt;small&gt;(&lt;i&gt;source: &lt;a href="http://www.bpmn-tool.com/en/tutorial/"&gt;BPMN Tutorial&lt;/a&gt;&lt;/i&gt;)&lt;/small&gt;&lt;/p&gt;</skos:definition>
+		<skos:definition xml:lang="de">&lt;p&gt;Ein CASCaRA-Typ für Elemente, die Entitäten und Beziehungen zusammenfassen, beispielsweise eine Liste von Anforderungen oder Diagramme einer bestimmten Notation. Sie entspricht einer &lt;a href="https://camunda.com/bpmn/reference/"&gt;'Gruppe'&lt;/a&gt; in BPMN Diagrammen. &lt;small&gt;(&lt;i&gt;source: &lt;a href="http://www.bpmn-tool.com/en/tutorial/"&gt;BPMN Tutorial&lt;/a&gt;&lt;/i&gt;)&lt;/small&gt;&lt;/p&gt;</skos:definition>
+		<skos:definition xml:lang="fr">&lt;p&gt;Un type CASCaRA permettant de regrouper des entités et des relations, par exemple une liste d'exigences ou des diagrammes utilisant une notation donnée. Elle correspond à un &lt;a href="https://camunda.com/bpmn/reference/"&gt;'groupe'&lt;/a&gt; dans les diagrammes BPMN. &lt;small&gt;(&lt;i&gt;source: &lt;a href="http://www.bpmn-tool.com/en/tutorial/"&gt;BPMN Tutoriel&lt;/a&gt;&lt;/i&gt;)&lt;/small&gt;&lt;/p&gt;</skos:definition>
+		<cas:enumeratedProperty>
+			<idRef>cas:Category</idRef>
+		</cas:enumeratedProperty>
+		<cas:enumeratedTargetLink>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Entity id="cas:Organizer" rdf:type="owl:Class">
+		<cas:specializes>cas:Entity</cas:specializes>
+		<dcterms:title xml:lang="en">Organizer</dcterms:title>
+		<skos:definition xml:lang="en">A CASCaRA type for elements organizing entities and relationships; is abstract. An example is a list of requirements or a diagram using a certain notation.</skos:definition>
+		<cas:enumeratedProperty>
+			<idRef>cas:Category</idRef>
+		</cas:enumeratedProperty>
+		<cas:enumeratedTargetLink>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Entity id="cas:Package" rdf:type="owl:Class">
+		<cas:specializes>cas:Organizer</cas:specializes>
+		<dcterms:title xml:lang="en">Package</dcterms:title>
+		<skos:definition>A CASCaRA meta-model item used for packages comprising entities, relationships and potentially nested packages, both classes and instances.</skos:definition>
+		<cas:enumeratedProperty>
+			<idRef>dcterms:abstract</idRef>
+			<idRef>dcterms:contributor</idRef>
+			<idRef>dcterms:license</idRef>
+		</cas:enumeratedProperty>
+	</cas:Entity>
+	<cas:Entity id="cas:Manifest-RAS30" rdf:type="owl:Class">
+		<cas:specializes>cas:Package</cas:specializes>
+		<dcterms:title xml:lang="en">RAS 3.0 Manifest</dcterms:title>
+		<skos:definition xml:lang="en">A package holding the Reusable Asset Specification 3.0 (RAS 3.0) core metadata fields describing an asset's identity, stewardship, versioning, lifecycle and governance.</skos:definition>
+		<cas:enumeratedProperty>
+		</cas:enumeratedProperty>
+		<cas:enumeratedTargetLink>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Entity id="cas:PackageRoot" rdf:type="owl:Class">
+		<cas:specializes>cas:Organizer</cas:specializes>
+		<dcterms:title xml:lang="en">Package Root</dcterms:title>
+		<skos:definition xml:lang="en">A subtype of CASCaRA organizer serving as a root for trees and tables.</skos:definition>
+		<cas:enumeratedTargetLink>
+			<idRef>cas:lists</idRef>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Entity id="cas:Tree" rdf:type="owl:Class">
+		<cas:specializes>cas:Organizer</cas:specializes>
+		<dcterms:title xml:lang="en">Tree</dcterms:title>
+		<skos:definition xml:lang="en">A subtype of cas:Organizer for strictly hierarchical data structures referencing entities and relationships.</skos:definition>
+		<cas:enumeratedTargetLink>
+			<idRef>cas:lists</idRef>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Entity id="cas:View" rdf:type="owl:Class">
+		<cas:specializes>cas:Organizer</cas:specializes>
+		<dcterms:title xml:lang="en">View</dcterms:title>
+		<skos:definition xml:lang="en">A PIG organizer class representing a diagram with certain model-elements for a given communication purpose.</skos:definition>
+		<cas:icon>▣</cas:icon>
+		<cas:enumeratedProperty>
+			<idRef>cas:Diagram</idRef>
+			<idRef>cas:Category</idRef>
+		</cas:enumeratedProperty>
+		<cas:enumeratedTargetLink>
+			<idRef>cas:shows</idRef>
+			<idRef>cas:depicts</idRef>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Entity id="cas:Table" rdf:type="owl:Class">
+		<cas:specializes>cas:Organizer</cas:specializes>
+		<dcterms:title xml:lang="en">Table</dcterms:title>
+		<skos:definition xml:lang="en">A subtype of cas:Organizer representing a table showing selected model elements.</skos:definition>
+		<cas:enumeratedTargetLink>
+			<idRef>cas:lists</idRef>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Entity id="cas:Outline" rdf:type="owl:Class">
+		<cas:specializes>cas:Organizer</cas:specializes>
+		<dcterms:title xml:lang="en">Outline</dcterms:title>
+		<skos:definition xml:lang="en">A subtype of cas:Tree comprising all information items of a human-readable document. As usual, the outline is hierarchically organized.</skos:definition>
+		<cas:enumeratedProperty>
+			<idRef>cas:Category</idRef>
+		</cas:enumeratedProperty>
+		<cas:enumeratedTargetLink>
+			<idRef>cas:lists</idRef>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Entity id="cas:Paragraph" rdf:type="owl:Class">
+		<cas:specializes>cas:Outline</cas:specializes>
+		<dcterms:title xml:lang="en">Paragraph</dcterms:title>
+		<dcterms:title xml:lang="de">Textabsatz</dcterms:title>
+		<dcterms:title xml:lang="fr">Paragraphe</dcterms:title>
+		<skos:definition xml:lang="en">&lt;p&gt;A 'Paragraph' is an unspecified information in a document at any level.&lt;/p&gt;</skos:definition>
+		<skos:definition xml:lang="de">&lt;p&gt;Ein 'Textabschnitt' in einem Dokument auf beliebiger Ebene.&lt;/p&gt;</skos:definition>
+		<cas:enumeratedProperty>
+			<idRef>cas:Diagram</idRef>
+		</cas:enumeratedProperty>
+		<cas:enumeratedTargetLink>
+		</cas:enumeratedTargetLink>
+	</cas:Entity>
+	<cas:Link id="cas:linksSource" rdf:type="owl:ObjectProperty">
+		<cas:specializes>cas:Link</cas:specializes>
+		<dcterms:title xml:lang="en">to source</dcterms:title>
+		<skos:definition xml:lang="en">Connects the source of a reified relationship.</skos:definition>
+		<cas:enumeratedEndpoint>
+			<idRef>cas:Entity</idRef>
+			<idRef>cas:Relationship</idRef>
+		</cas:enumeratedEndpoint>
+	</cas:Link>
+	<cas:Link id="cas:linksTarget" rdf:type="owl:ObjectProperty">
+		<cas:specializes>cas:Link</cas:specializes>
+		<dcterms:title xml:lang="en">to target</dcterms:title>
+		<skos:definition xml:lang="en">Connects the target of a reified relationship or an organizer.</skos:definition>
+		<cas:enumeratedEndpoint>
+			<idRef>cas:Entity</idRef>
+			<idRef>cas:Relationship</idRef>
+		</cas:enumeratedEndpoint>
+	</cas:Link>
+	<cas:Link id="cas:linksEnumeration" rdf:type="owl:ObjectProperty">
+		<cas:specializes>cas:Link</cas:specializes>
+		<dcterms:title xml:lang="en">to enumeration</dcterms:title>
+		<skos:definition xml:lang="en">Connects an enumeration of values.</skos:definition>
+		<cas:enumeratedEndpoint>
+			<idRef>cas:Enumeration</idRef>
+		</cas:enumeratedEndpoint>
+	</cas:Link>
+	<cas:Link id="mvf:hasStatus" rdf:type="owl:ObjectProperty">
+		<cas:specializes>cas:linksEnumeration</cas:specializes>
+		<dcterms:title xml:lang="en">has status</dcterms:title>
+		<skos:definition xml:lang="en">Associates a term with its status.</skos:definition>
+		<cas:enumeratedEndpoint>
+			<idRef>mvf:TermStatus</idRef>
+		</cas:enumeratedEndpoint>
+	</cas:Link>
+	<cas:Link id="mvf-trm:hasAcceptabilityRating" rdf:type="owl:ObjectProperty">
+		<cas:specializes>cas:linksEnumeration</cas:specializes>
+		<dcterms:title xml:lang="en">has acceptability rating</dcterms:title>
+		<skos:definition xml:lang="en">Associates a term with its acceptability rating within a vocabulary.</skos:definition>
+		<cas:enumeratedEndpoint>
+			<idRef>mvf:AcceptabilityRating</idRef>
+		</cas:enumeratedEndpoint>
+	</cas:Link>
+	<cas:Link id="cas:lists" rdf:type="owl:ObjectProperty">
+		<cas:specializes>cas:linksTarget</cas:specializes>
+		<dcterms:title xml:lang="en">lists</dcterms:title>
+		<skos:definition xml:lang="en">Lists an entity, a relationship or a subordinated organizer.</skos:definition>
+		<cas:enumeratedEndpoint>
+			<idRef>cas:Entity</idRef>
+			<idRef>cas:Relationship</idRef>
+			<idRef>cas:Organizer</idRef>
+		</cas:enumeratedEndpoint>
+	</cas:Link>
+	<cas:Link id="cas:shows" rdf:type="owl:ObjectProperty">
+		<cas:specializes>cas:linksTarget</cas:specializes>
+		<dcterms:title>shows</dcterms:title>
+		<skos:definition>Shows an entity or a relationship.</skos:definition>
+		<cas:enumeratedEndpoint>
+			<idRef>cas:Entity</idRef>
+			<idRef>cas:Relationship</idRef>
+		</cas:enumeratedEndpoint>
+	</cas:Link>
+	<cas:Link id="cas:depicts" rdf:type="owl:ObjectProperty">
+		<cas:specializes>cas:linksTarget</cas:specializes>
+		<dcterms:title>depicts</dcterms:title>
+		<skos:definition>Depicts an entity; inverse of uml:ownedDiagram.</skos:definition>
+		<cas:enumeratedEndpoint>
+			<idRef>cas:Entity</idRef>
+		</cas:enumeratedEndpoint>
+	</cas:Link>
+	<cas:Property id="cas:Diagram" rdf:type="owl:DatatypeProperty">
+		<cas:specializes>cas:Property</cas:specializes>
+		<dcterms:title xml:lang="en">Diagram</dcterms:title>
+		<skos:definition xml:lang="en">A diagram illustrating the resource or a link to a diagram.</skos:definition>
+		<xs:simpleType>
+			<xs:restriction base="xs:string"/>
+		</xs:simpleType>
+	</cas:Property>
+	<cas:Property id="cas:Category" rdf:type="owl:DatatypeProperty">
+		<cas:specializes>cas:Property</cas:specializes>
+		<dcterms:title xml:lang="en">Category</dcterms:title>
+		<skos:definition xml:lang="en">Specifies a category for an entity or relationship.</skos:definition>
+		<xs:simpleType>
+			<xs:restriction base="xs:string">
+				<xs:maxLength value="32"/>
+				<xs:minOccurs>0</xs:minOccurs>
+				<xs:maxOccurs>1</xs:maxOccurs>
+			</xs:restriction>
+		</xs:simpleType>
+	</cas:Property>
+	</graph>
+</cas:aPackage>

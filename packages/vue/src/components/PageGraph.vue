@@ -3,8 +3,8 @@
     plus a Graph pane (right), following the same layout as PageDocument.vue.
 
     - The Outline lists the items a graph can be shown for: per package the document outline of its
-      anEntity instances (as on the Document page), followed by a folder for the Entity and one for
-      the Relationship types (as on the Ontology page).
+      anEntity instances (as on the Document page), followed by Entity and Relationship types nested
+      by specialization (as on the Ontology page).
     - The Graph pane shows the selected item with its neighbours up to the chosen radius (1 or 2),
       composed by getMermaid() and rendered by Mermaid: the types at the left, the instances at the right.
     - A reified relationship is drawn as an arrow with a double line from its source to its target.
@@ -132,6 +132,7 @@
     import { defineComponent, toRaw } from 'vue'
     import { ItemCache } from '@/stores/item-cache'
     import { renderMermaid, graphNodeKey, drawDoubleLinks } from '@/lib/mermaid-render'
+    import { buildSpecializationOutline } from '@/lib/specialization-outline'
     import { getMermaidGraph, IGraphNode, IMermaidGraph } from '@cascara/common/export/mermaid/getMermaid'
     import { MultiLanguageText } from '@cascara/common/lib/helpers'
     import { PLI } from '@cascara/common/lib/platform-independence'
@@ -149,11 +150,8 @@
         style: Record<string, string>
     }
 
-    // The types shown as node of a graph, in the order they shall appear as top-level folders:
-    const GRAPH_TYPES: { itemType: string, title: string }[] = [
-        { itemType: PigItemType.Entity, title: 'Entity' },
-        { itemType: PigItemType.Relationship, title: 'Relationship' }
-    ]
+    // The types shown as nodes of a graph, in outline order:
+    const GRAPH_TYPES: string[] = [PigItemType.Entity, PigItemType.Relationship]
     const RECYCLE_BIN_TITLE = 'Unreferenced Items (Recycle Bin)'
     const LISTS = 'cas:lists'
     const ROOTS = new Set(['cas:PackageRoot', 'cas:Root'])
@@ -223,16 +221,16 @@
             result.push({ id: pkg.id, title: titleOf(pkg, lang), html: '', children })
         }
 
-        // 2. One top-level folder per type shown in a graph, as on the Ontology page; the folder id is
-        //    prefixed to avoid a collision with the id of an item:
-        for (const { itemType, title } of GRAPH_TYPES) {
-            const children: OutlineNode[] = []
+        // 2. Types shown in the graph, nested by specialization as on the Ontology page:
+        for (const itemType of GRAPH_TYPES) {
+            const types: TPigItem[] = []
             for (const item of items) {
                 if (item.itemType !== itemType || !item.id || listed.has(item.id)) continue
                 listed.add(item.id)
-                children.push({ id: item.id, title: titleOf(item, lang), html: '', children: [] })
+                types.push(item)
             }
-            if (children.length > 0) result.push({ id: `folder:${itemType}`, title, html: '', children })
+            result.push(...buildSpecializationOutline(types, itemType, 'PageGraph', (item): OutlineNode =>
+                ({ id: item.id, title: titleOf(item, lang), html: '', children: [] })))
         }
         return result
     }

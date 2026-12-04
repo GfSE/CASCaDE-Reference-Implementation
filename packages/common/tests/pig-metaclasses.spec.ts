@@ -443,7 +443,7 @@ describe("PIG Metaclasses", () => {
 
         // check the output as JSON-LD:
         const anEntity_output_JSONLD = getJSONLD(inst);
-        // console.debug('getJSONLD(anEntity):', anEntity_output_JSONLD);
+        console.debug('getJSONLD(anEntity):', anEntity_output_JSONLD);
         // Due to possible different order of properties, use toMatchObject for partial deep comparison;
         // succeeds if the properties of the latter are found in the former with the same values:
         expect(anEntity_output_JSONLD).toMatchObject(anEntity_with_ref_input_JSONLD);

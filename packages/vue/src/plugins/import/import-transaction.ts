@@ -1,3 +1,13 @@
+/*!
+ * Transactional import of packages and assets
+ * Copyright 2026 GfSE (https://gfse.org)
+ * License and terms of use: Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+ */
+/**
+ * Serializes imports, validates a staged graph and persists items and assets atomically
+ * before updating the in-memory caches.
+ * All imports must validate successfully before any changes are committed to the caches or IndexedDB.
+ */
 import { toRaw } from 'vue';
 import { APackage, IAPackage, PigItemType, TPigItem } from '@cascara/common/schema/pig/ts/pig-metaclasses';
 import { IRsp } from '@cascara/common/lib/messages';

@@ -49,6 +49,8 @@ export default defineConfig({
     base: './',
     resolve: {
         alias: {
+            // Keep the Node filesystem implementation out of the browser bundle.
+            './node-file-system': path.resolve(__dirname, '../common/src/lib/node-file-system.browser.ts'),
             '@': path.resolve(__dirname, 'src'),
             '@cascara/common': path.resolve(__dirname, '../common/src'),
             // Node core module polyfills, required by saxon-js's Node build

@@ -92,6 +92,8 @@ export interface IOptionsHTML {
     // item's preferred title instead of its bare id; falls back to the id itself
     // when no resolver is given or it cannot resolve the id:
     resolveItemTitle?: (id: string) => string | undefined;
+    // IDs of types using this property or link, supplied by callers with an ontology context.
+    usedBy?: string[];
 }
 
 /**
@@ -322,6 +324,9 @@ class GetHTML {
             }
         }
 
+        if (options?.usedBy !== undefined && (cls.itemType === PigItemType.Property || cls.itemType === PigItemType.Link)) {
+            propertiesHTML += `<dt>Used by</dt><dd>${idLinkList(options.usedBy)}</dd>`;
+        }
         propertiesHTML += `<dt>Modified</dt><dd>${cls.modified ? LIB.getLocalDate(cls.modified, lang) : EMPTY}</dd>`;
         propertiesHTML += `<dt>Creator</dt><dd>${cls.creator ? passify(cls.creator) : EMPTY}</dd>`;
         propertiesHTML += `<dt>Revision</dt><dd>${cls.revision ? passify(cls.revision) : EMPTY}</dd>`;
