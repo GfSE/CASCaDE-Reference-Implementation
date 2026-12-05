@@ -265,11 +265,11 @@ class GetHTML {
         // Rendered as a clickable link (idLinkList), since the id references another
         // CASCaRA Type item of the same metaclass which can be navigated to in PageOntology:
         propertiesHTML += `<dt>Specializes</dt><dd>${cls.specializes ? idLinkList([cls.specializes]) : EMPTY}</dd>`;
-        // Enumerated Property, Icon and Color are only defined on classes derived from Element (Enumeration, Entity, Relationship):
-        if ('enumeratedProperty' in cls) {
-            const element = cls as unknown as { enumeratedProperty?: string[], icon?: { value: string }, color?: { value: string } };
+        // Enumerated Property, Icon and Color are defined on Element classes.
+        if (cls.itemType === PigItemType.Enumeration || cls.itemType === PigItemType.Entity || cls.itemType === PigItemType.Relationship) {
+            const element = cls as Enumeration | Entity | Relationship;
             propertiesHTML += `<dt>Enumerated Property</dt><dd>${idLinkList(element.enumeratedProperty)}</dd>`;
-            propertiesHTML += `<dt>Icon</dt><dd>${element.icon ? passify(element.icon.value) : EMPTY}</dd>`;
+            propertiesHTML += `<dt>Icon</dt><dd>${element.icon?.value ? iconToHTML(element.icon.value) : EMPTY}</dd>`;
             propertiesHTML += `<dt>Color</dt><dd>${element.color ? passify(element.color.value) : EMPTY}</dd>`;
         }
 
@@ -376,6 +376,33 @@ class GetHTML {
  * const safe = passify(unsafeDataUrl);
  * // Returns: '<img src="#">' (blocked)
  */
+/** Render text literally and sanitize inline SVG without external resources. */
+function iconToHTML(value: string): string {
+    if (!/^\s*<svg(?:\s|\/?>)/i.test(value)) return escapeAttr(value);
+    const fragment = DOMPurify.sanitize(value, {
+        RETURN_DOM_FRAGMENT: true,
+        USE_PROFILES: { svg: true },
+        FORBID_TAGS: ['style', 'script', 'foreignObject', 'image', 'use', 'a'],
+        FORBID_ATTR: ['style', 'href', 'xlink:href']
+    });
+    const svg = fragment.querySelector('svg');
+    if (!svg) return '<span class="meta-error">Invalid SVG icon</span>';
+    for (const element of [svg, ...Array.from(svg.querySelectorAll('*'))]) {
+        for (const attribute of Array.from(element.attributes)) {
+            if (/url\s*\(/i.test(attribute.value)) element.removeAttribute(attribute.name);
+        }
+        if (element.classList.contains('outline')) {
+            if (!element.hasAttribute('fill')) element.setAttribute('fill', 'none');
+            if (!element.hasAttribute('stroke')) element.setAttribute('stroke', 'currentColor');
+        }
+    }
+    svg.setAttribute('style', 'width: auto; height: auto; max-width: 40px; max-height: 40px;');
+    const container = document.createElement('span');
+    container.className = 'meta-icon';
+    container.appendChild(svg);
+    return container.outerHTML;
+}
+
 // MIME types considered safe for <object> tags and data: URLs (images only, plus
 // audio/video for <object>). SVG is excluded from the data: URL allowlist because
 // it may embed scripts; it is still allowed as a static <img>/<object> src/data URL

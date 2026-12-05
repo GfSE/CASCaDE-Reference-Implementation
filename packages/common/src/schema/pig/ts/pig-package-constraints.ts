@@ -41,7 +41,7 @@
  * Phase 2 (important):
  * ✅ namespace prefixes are defined in the context
  * ✅ check all classes wrt instanceOf (owl:Class, owl:DatatypeProperty, owl:ObjectProperty) --> done via schema validation
- *    check aPackage.instanceOf references and consistency with classes (similarly to anEntity)
+ * ✅ check aPackage.instanceOf resolves to cas:Package or a specialization
  *    No cyclic specialization
  *    subProperty is consistent with specialization hierarchy (following the restrictions of OWL2)
  *    - the range of a subProperty must be included in the range of its superProperty
@@ -91,6 +91,7 @@ export enum ConstraintCheckType {
     aLinkInstanceOf = 'aLinkInstanceOf',
     anEntityInstanceOf = 'anEntityInstanceOf',
     aRelationshipInstanceOf = 'aRelationshipInstanceOf',
+    aPackageInstanceOf = 'aPackageInstanceOf',
     EntitySpecializes = 'entitySpecializes',
     RelationshipSpecializes = 'relationshipSpecializes',
     PropertySpecializes = 'propertySpecializes',
@@ -113,6 +114,7 @@ const allConstraintChecks: ConstraintCheckType[] = [
     ConstraintCheckType.aLinkInstanceOf,
     ConstraintCheckType.anEntityInstanceOf,
     ConstraintCheckType.aRelationshipInstanceOf,
+    ConstraintCheckType.aPackageInstanceOf,
     ConstraintCheckType.EntitySpecializes,
     ConstraintCheckType.RelationshipSpecializes,
     ConstraintCheckType.PropertySpecializes,
@@ -141,12 +143,14 @@ export function checkConstraintsForPackage(
         checkConstraints?: ConstraintCheckType[];
         /** Full external graph items used for reference and definition lookups. */
         referenceItems?: readonly TPigItem[];
+        /** Fallback lookup for full items when validating instance class ancestry. */
+        resolveReferenceItem?: (id: TPigId) => TPigItem | undefined;
         /**
          * Fallback lookup for the itemType of a referenced id that is not part of
          * this package's own graph (e.g. a shared/global item, such as a CASCaRA
          * base type like 'cas:Tree', that is cached but belongs to another package).
-         * Used by specializes/instanceOf reference checks so that cross-package
-         * references to already-known items are not flagged as missing.
+         * Used by specializes reference checks; instance class ancestry checks
+         * require full items via referenceItems or resolveReferenceItem.
          * 
          * resolveExternalItem is not needed when a package is self-contained,
          * that is, all referenced items are present in its own graph.
@@ -169,6 +173,7 @@ export function checkConstraintsForPackage(
     for (const item of pkg.graph) referenceById.set(item.id, item);
     const referencePackage = { ...pkg, graph: Array.from(referenceById.values()) };
     const itemTypeById = buildItemTypeMap(referencePackage);
+    const resolveClass = (id: TPigId) => referenceById.get(id) ?? options?.resolveReferenceItem?.(id);
 
     // 2. Check aProperty.instanceOf references and minCount/maxCount
     if (checksSet.has(ConstraintCheckType.aPropertyInstanceOf)) {
@@ -182,15 +187,22 @@ export function checkConstraintsForPackage(
         if (!rsp.ok) return rsp;
     }
 
-    // 4a. Check anEntity.instanceOf references
+    // 4a. Check anEntity.instanceOf references and ancestry.
     if (checksSet.has(ConstraintCheckType.anEntityInstanceOf)) {
-        const rsp = checkReferences(pkg, PigItemType.anEntity, itemTypeById, 'instanceOf', resolveExternalItem);
+        const rsp = checkInstanceReferences(pkg, PigItemType.anEntity, PigItemType.Entity, resolveClass);
         if (!rsp.ok) return rsp;
     }
 
-    // 4b. Check aRelationship.instanceOf references
+    // 4b. Check aRelationship.instanceOf references and ancestry.
     if (checksSet.has(ConstraintCheckType.aRelationshipInstanceOf)) {
-        const rsp = checkReferences(pkg, PigItemType.aRelationship, itemTypeById, 'instanceOf', resolveExternalItem);
+        const rsp = checkInstanceReferences(pkg, PigItemType.aRelationship, PigItemType.Relationship, resolveClass);
+        if (!rsp.ok) return rsp;
+    }
+
+    // 4c. Check the package's own class and its ancestry.
+    if (checksSet.has(ConstraintCheckType.aPackageInstanceOf)) {
+        const rsp = checkInstanceOf(pkg.id, pkg.instanceOf, 'aPackage', 'Package', PigItemType.Entity,
+            resolveClass, PigItemType.Package);
         if (!rsp.ok) return rsp;
     }
 
@@ -1151,60 +1163,70 @@ function checkLinkInstanceOf(
     return rspOK;
 }
 
-/**
- * Check that Entity/Relationship references (instanceOf for instances or specializes for classes) point to valid items
- * @param pkg - Package to validate
- * @param itemTypeMap - Map from ID to itemType for reference lookup
- * @param refType - Type of reference to check: 'instanceOf' or 'specializes'
- * @returns IRsp (rspOK on success, error on invalid reference)
- */
-function checkReferences(
-    pkg: IAPackage,
-    itemType: PigItemTypeValue, // PigItemType.anEntity | PigItemType.aRelationship,
-    itemTypeMap: Map<TPigId, PigItemTypeValue>,
-    refType: 'instanceOf' | 'specializes',
-    resolveExternalItem?: (id: TPigId) => PigItemTypeValue | undefined
+/** Validate an instance's class and its complete specialization chain. */
+function checkInstanceOf(
+    instanceId: TPigId,
+    classId: TPigId,
+    instanceKind: string,
+    classKind: string,
+    expectedType: PigItemTypeValue,
+    resolveClass: (id: TPigId) => TPigItem | undefined,
+    requiredRoot: TPigId
 ): IRsp {
-    const chkInstanceOf = refType === 'instanceOf';
+    const visited = new Set<TPigId>();
+    let id = classId;
+    while (id) {
+        if (visited.has(id)) return Msg.create(688, instanceId, classId, instanceKind, `cyclic specialization at '${id}'`);
+        visited.add(id);
+        const item = resolveClass(id);
+        if (!item) return Msg.create(687, instanceId, classId, id, instanceKind, classKind);
+        if (item.itemType !== expectedType) {
+            return Msg.create(688, instanceId, classId, instanceKind, `type '${id}' is ${item.itemType}, expected ${expectedType}`);
+        }
+        if (id === requiredRoot) return rspOK;
+        id = item.specializes ?? '';
+    }
+    return Msg.create(688, instanceId, classId, instanceKind, `does not specialize ${requiredRoot}`);
+}
 
+function checkInstanceReferences(
+    pkg: IAPackage,
+    itemType: typeof PigItemType.anEntity | typeof PigItemType.aRelationship,
+    root: typeof PigItemType.Entity | typeof PigItemType.Relationship,
+    resolveClass: (id: TPigId) => TPigItem | undefined
+): IRsp {
     for (let i = 0; i < pkg.graph.length; i++) {
         const item = pkg.graph[i];
-        const iType = item.itemType;
-        const iId = item.id;
-
-        if (iType == itemType) {
-            if ((chkInstanceOf && PigItem.isInstance(iType)) || (!chkInstanceOf && PigItem.isClass(iType))) {
-                // In case of a class, check that specializes points to a valid class of the same type (Entity or Relationship),
-                // in case of an instance, check that instanceOf points to a valid class (Entity or Relationship)
-                const refValue = item[refType];
-
-                if (!refValue) {
-                    // specializes is optional (can inherit from pig:Entity directly)
-                    if (!chkInstanceOf)
-                        continue;
-                    return Msg.create(674, iId, i, refType, `missing ${refType}`);
-                }
-
-                // Skip validation for PigItemType values or hosted/context ontology references
-                if (Object.values(PigItemType).includes(refValue as PigItemTypeValue) || LIB.isHostedOntologyId(refValue) || LIB.isContextId(refValue))
-                    continue;
-
-                // Expected type depends on whether we're checking instanceOf or specializes:
-                // - instanceOf: anEntity -> Entity, aRelationship -> Relationship
-                // - specializes: Entity -> Entity, Relationship -> Relationship
-                const expectedType = (itemType == PigItemType.Entity || itemType == PigItemType.anEntity) ? PigItemType.Entity : PigItemType.Relationship;
-                const targetType = itemTypeMap.get(refValue) ?? resolveExternalItem?.(refValue);
-                if (!targetType)
-                    return Msg.create(675, iId, i, refType, refValue, 'not found in package');
-                if (targetType !== expectedType)
-                    return Msg.create(675, iId, i, refType, refValue, `expected ${expectedType}, found ${targetType}`);
-            }
-            else
-                // The data has been validated by the schema, so this should not happen. It is assumed to be a programming error if it does:
-                throw new Error(`checkReferences: Unexpected itemType ${iType} for refType ${refType}`);
-        }
+        if (item.itemType !== itemType) continue;
+        if (!item.instanceOf) return Msg.create(674, item.id, i, 'instanceOf', 'missing instanceOf');
+        const isEntity = itemType === PigItemType.anEntity;
+        const rsp = checkInstanceOf(item.id, item.instanceOf, isEntity ? 'anEntity' : 'aRelationship',
+            isEntity ? 'Entity' : 'Relationship', root, resolveClass, root);
+        if (!rsp.ok) return rsp;
     }
+    return rspOK;
+}
 
+/** Check Entity/Relationship specializes references against the expected class type. */
+function checkReferences(
+    pkg: IAPackage,
+    itemType: typeof PigItemType.Entity | typeof PigItemType.Relationship,
+    itemTypeMap: Map<TPigId, PigItemTypeValue>,
+    refType: 'specializes',
+    resolveExternalItem?: (id: TPigId) => PigItemTypeValue | undefined
+): IRsp {
+    for (let i = 0; i < pkg.graph.length; i++) {
+        const item = pkg.graph[i];
+        if (item.itemType !== itemType || !item.specializes) continue;
+        const refValue = item.specializes;
+        if (Object.values(PigItemType).includes(refValue as PigItemTypeValue) || LIB.isHostedOntologyId(refValue) || LIB.isContextId(refValue))
+            continue;
+        const targetType = itemTypeMap.get(refValue) ?? resolveExternalItem?.(refValue);
+        if (!targetType)
+            return Msg.create(675, item.id, i, refType, refValue, 'not found in package');
+        if (targetType !== itemType)
+            return Msg.create(675, item.id, i, refType, refValue, `expected ${itemType}, found ${targetType}`);
+    }
     return rspOK;
 }
 

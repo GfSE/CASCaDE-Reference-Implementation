@@ -1,9 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { nextTick } from 'vue';
 import { shallowMount } from '@vue/test-utils';
+import { IDBFactory } from 'fake-indexeddb';
+import { serialize, deserialize } from 'v8';
 import PageOntology from '../src/components/PageOntology.vue';
 import { ItemCache } from '../src/stores/item-cache';
-import { Entity, Enumeration, Link, PigItemType, Property, Relationship } from '../../common/src/schema/pig/ts/pig-metaclasses';
+import { AssetCache } from '../src/stores/asset-cache';
+import { commitImport } from '../src/plugins/import/import-transaction';
+import { APackage, Entity, Enumeration, Link, PigItemType, Property, Relationship } from '../../common/src/schema/pig/ts/pig-metaclasses';
 import { LOG } from '../../common/src/lib/messages';
 // Page tests do not install Vuetify; these stubs resolve its components and retain outline slots.
 import { vuetifyLayoutStubs } from './vuetify-layout-stubs';
@@ -152,6 +156,71 @@ describe('ontology outline', () => {
                 await nextTick();
                 expect(usedByField().textContent).toBe('—');
             }
+        } finally {
+            page.unmount();
+        }
+    });
+
+    it('renders a replaced XML package icon after reloading the cache', async () => {
+        const previousIndexedDB = Object.getOwnPropertyDescriptor(global, 'indexedDB');
+        const previousClone = Object.getOwnPropertyDescriptor(global, 'structuredClone');
+        Object.defineProperty(global, 'indexedDB', { configurable: true, value: new IDBFactory() });
+        Object.defineProperty(global, 'structuredClone', { configurable: true, value: (value: unknown) => deserialize(serialize(value)) });
+        try {
+            ItemCache().initialized = true;
+            AssetCache().initialized = true;
+            const packageResult = (icon: string) => {
+                const pkg = new APackage().setXML(`<cas:aPackage xmlns:cas="https://example.org/cas#" xmlns:d="https://example.org/data#" xmlns:o="https://example.org/ontology#" xmlns:owl="http://www.w3.org/2002/07/owl#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dcterms="http://purl.org/dc/terms/" id="d:package" rdf:type="cas:Package">
+                    <graph>
+                        <cas:Entity id="cas:Package" rdf:type="owl:Class"><dcterms:title>Package</dcterms:title><cas:specializes>cas:Entity</cas:specializes></cas:Entity>
+                        <cas:Entity id="cas:Entity" rdf:type="owl:Class"><dcterms:title>Entity</dcterms:title></cas:Entity>
+                        <cas:Entity id="o:Change" rdf:type="owl:Class"><dcterms:title>Change</dcterms:title><cas:specializes>cas:Entity</cas:specializes>${icon}</cas:Entity>
+                    </graph>
+                </cas:aPackage>`, { checkConstraints: [] });
+                expect(pkg.status().ok).toBe(true);
+                return { ...pkg.status(), response: pkg.getItems() };
+            };
+            const icon = `<cas:icon><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g class="outline"><polygon points="20.5,18.79 20.5,11.54 15.98,12.84 15.98,20.34"/></g></svg></cas:icon>`;
+            await commitImport([packageResult('')], [], 'replace');
+            await commitImport([packageResult(icon)], [], 'update');
+            expect((ItemCache().items.find(item => item.id === 'o:Change') as Entity).icon).toBeUndefined();
+            await commitImport([packageResult(icon)], [], 'replace');
+            setActivePinia(createPinia());
+            await ItemCache().loadFromStorage();
+            const page = shallowMount(PageOntology, { global: { stubs: { ...vuetifyLayoutStubs, NavOutline: false } } });
+            try {
+                const outline = page.getComponent({ name: 'NavOutline' });
+                (outline.vm as typeof outline.vm & { selectNode(id: string): void }).selectNode('o:Change');
+                await nextTick();
+                await nextTick();
+                expect(page.get('.meta-icon polygon').attributes('points')).toBe('20.5,18.79 20.5,11.54 15.98,12.84 15.98,20.34');
+            } finally {
+                page.unmount();
+            }
+        } finally {
+            if (previousIndexedDB) Object.defineProperty(global, 'indexedDB', previousIndexedDB);
+            else Reflect.deleteProperty(global, 'indexedDB');
+            if (previousClone) Object.defineProperty(global, 'structuredClone', previousClone);
+            else Reflect.deleteProperty(global, 'structuredClone');
+        }
+    });
+
+    it('renders an SVG icon imported from XML in the content pane', async () => {
+        const item = new Entity().setXML(`<cas:Entity xmlns:cas="https://example.org/cas#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dcterms="http://purl.org/dc/terms/" id="cas:Entity" rdf:type="owl:Class">
+            <dcterms:title>Entity</dcterms:title>
+            <cas:icon><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g class="outline"><polygon points="3,4 9,2 15,4"/></g></svg></cas:icon>
+        </cas:Entity>`);
+        expect(item.status().ok).toBe(true);
+        ItemCache().items = [item];
+        const page = shallowMount(PageOntology, { global: { stubs: { ...vuetifyLayoutStubs, NavOutline: false } } });
+        try {
+            const outline = page.getComponent({ name: 'NavOutline' });
+            (outline.vm as typeof outline.vm & { selectNode(id: string): void }).selectNode('cas:Entity');
+            await nextTick();
+            await nextTick();
+            const svg = page.get('.meta-icon svg');
+            expect(svg.attributes('viewBox')).toBe('0 0 24 24');
+            expect(svg.get('polygon').attributes('points')).toBe('3,4 9,2 15,4');
         } finally {
             page.unmount();
         }

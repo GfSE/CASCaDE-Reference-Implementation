@@ -31,7 +31,7 @@
                             below. These are fine pieces of software and we gratefully thank the authors for
                             their effort.
                         </p>
-                        <v-table density="compact">
+                        <v-table density="compact" class="bg-transparent">
                             <thead>
                                 <tr>
                                     <th>Name</th>

@@ -1,6 +1,6 @@
 {
   "@context": {
-    "cas": "https://product-information-graph.org/semantic-infrastructure/2026-11-03/cas-jsonld#",
+    "cas": "https://www.omg.org/spec/CASCaRA/metamodel/",
     "dcterms": "http://purl.org/dc/terms/",
     "mvf": "https://www.omg.org/spec/MVF/MultipleVocabularyFacility/",
     "mvf-trm": "https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/",
@@ -356,6 +356,21 @@
         },
         {
           "@id": "dcterms:license"
+        },
+        {
+          "@id": "dcterms:created"
+        },
+        {
+          "@id": "owl:imports"
+        },
+        {
+          "@id": "owl:version"
+        },
+        {
+          "@id": "owl:priorVersion"
+        },
+        {
+          "@id": "owl:versionIRI"
         }
       ]
     },

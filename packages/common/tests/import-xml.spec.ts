@@ -100,7 +100,7 @@ describe('Import XML - ID normalization', () => {
     it('Should normalize all IDs without namespace prefix', () => {
         // XML with IDs without namespace prefixes
         const xmlInput = `<?xml version="1.0" encoding="UTF-8"?>
-            <${DEF.pfxNsMeta}aPackage xmlns:cas="${DEF.pigPath}${DEF.pigVersion}/metamodel#"
+            <${DEF.pfxNsMeta}aPackage xmlns:${DEF.pfxNsMeta.slice(0,-1)}="${DEF.casPath}"
                           xmlns:dcterms="http://purl.org/dc/terms/"
                           xmlns:skos="http://www.w3.org/2004/02/skos/core#"
                           xmlns:owl="http://www.w3.org/2002/07/owl#"
@@ -317,7 +317,7 @@ describe('Import XML - variant type attributes', () => {
     it(`Should normalize ${DEF.pfxNsMeta}instanceOf and rdf:type`, () => {
         // XML with IDs without namespace prefixes
         const xmlInput = `<?xml version="1.0" encoding="UTF-8"?>
-            <${DEF.pfxNsMeta}aPackage xmlns:cas="${DEF.pigPath}${DEF.pigVersion}/metamodel#"
+            <${DEF.pfxNsMeta}aPackage xmlns:${DEF.pfxNsMeta.slice(0,-1)}="${DEF.casPath}"
                           xmlns:dcterms="http://purl.org/dc/terms/"
                           xmlns:skos="http://www.w3.org/2004/02/skos/core#"
                           xmlns:owl="http://www.w3.org/2002/07/owl#"
@@ -379,7 +379,7 @@ describe('Import XML - variant type attributes', () => {
 describe('Import XML - modified date defaulting', () => {
     it('Should leave modified undefined for CASCaRA types without it, and default it to now for instances', () => {
         const xmlInput = `<?xml version="1.0" encoding="UTF-8"?>
-            <${DEF.pfxNsMeta}aPackage xmlns:cas="${DEF.pigPath}${DEF.pigVersion}/metamodel#"
+            <${DEF.pfxNsMeta}aPackage xmlns:${DEF.pfxNsMeta.slice(0,-1)}="${DEF.casPath}"
                           xmlns:dcterms="http://purl.org/dc/terms/"
                           xmlns:skos="http://www.w3.org/2004/02/skos/core#"
                           xmlns:owl="http://www.w3.org/2002/07/owl#"

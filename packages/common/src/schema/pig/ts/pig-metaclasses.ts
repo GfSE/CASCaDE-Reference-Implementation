@@ -1560,11 +1560,12 @@ export class APackage extends AnElement implements IAPackage {
 
         const instantiatedGraph: TPigItem[] = [];
         const errors: string[] = [];
+        const packageOptions = { ...options, referenceItems: [...(options?.referenceItems ?? []), ..._pkg.graph] };
 
         for (const item of _pkg.graph) {
             // LOG.debug(`APackage.set: instantiating item ${JSON.stringify(item, null, 2)}`);
             const existingInstance = item?.id ? existingItems.get(item.id) : undefined;
-            const result = this.createItem(item, { defaultModified: _pkg.modified, source: 'any', existingInstance });
+            const result = this.createItem(item, { defaultModified: _pkg.modified, source: 'any', existingInstance, packageOptions });
             if (result.response)
                 instantiatedGraph.push(result.response as TPigItem);
 
@@ -1663,7 +1664,7 @@ export class APackage extends AnElement implements IAPackage {
         // so fall back to the resolver for items not found in this package's own graph:
         const pkgValidation = this.validate(
             { ..._pkg, graph: resolvedGraph.map(itm => (itm as any).get()) },
-            { referenceItems, resolveExternalItem: (id: TPigId) => (resolveItem(id) as any)?.itemType }
+            { referenceItems, resolveReferenceItem: resolveItem, resolveExternalItem: (id: TPigId) => resolveItem(id)?.itemType }
         );
 
         super.set(_pkg);
@@ -2168,7 +2169,8 @@ export class APackage extends AnElement implements IAPackage {
 
             // When transforming individual items, use setXML which internally calls xmlToJson and then set();
             // but here we already have JSON from xmlToJson, so call set() directly:
-            (itm as any).set(item);
+            if (itm instanceof APackage) itm.set(item, options?.packageOptions);
+            else (itm as any).set(item);
 
             // Check if instantiation was successful
             const status = (itm as any).status();
@@ -2635,7 +2637,11 @@ function xmlElementToJson(xmlElement: ElementXML): JsonObject {
             }
             // IText wrapper for icon and perhaps other fields:
             else if (needsIText) {
-                result[propertyName] = { value: childText };
+                const hasSvgIcon = propertyName === 'icon' && Array.from(elem.childNodes).some(node =>
+                    node.nodeType === NodeType.ELEMENT_NODE && (node as ElementXML).localName === 'svg' &&
+                    (node as ElementXML).namespaceURI === 'http://www.w3.org/2000/svg'
+                );
+                result[propertyName] = { value: hasSvgIcon ? PLI.innerHTML(elem).trim() : childText };
             }
             // Regular fields
             else {

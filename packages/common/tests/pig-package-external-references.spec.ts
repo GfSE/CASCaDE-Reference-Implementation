@@ -13,7 +13,8 @@ function fixture(): { pkg: IAPackage; references: TPigItem[] } {
             }]
         },
         references: [
-            { id: 'o:Class', itemType: 'cas:Entity', enumeratedProperty: ['o:Name'], enumeratedTargetLink: ['o:Link'] },
+            { id: 'cas:Entity', itemType: 'cas:Entity' },
+            { id: 'o:Class', itemType: 'cas:Entity', specializes: 'cas:Entity', enumeratedProperty: ['o:Name'], enumeratedTargetLink: ['o:Link'] },
             { id: 'o:Name', itemType: 'cas:Property', datatype: 'xs:string', maxCount: 1, maxLength: 10 },
             { id: 'o:Link', itemType: 'cas:Link' }
         ]

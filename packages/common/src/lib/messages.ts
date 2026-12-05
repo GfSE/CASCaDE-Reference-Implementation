@@ -572,6 +572,18 @@ const messages: Record<number, Record<LanguageCode, MessageFunction>> = {
         es: (prefix, itemId) =>
             `Error en la validación del paquete: el prefijo de espacio de nombres '${prefix}' usado en el elemento '${itemId}' no está definido en el contexto del paquete`
     },
+    687: {
+        en: (id, classId, missingId, instanceKind, classKind) => `${classKind} class '${classId}' of ${instanceKind} '${id}' could not be resolved: class '${missingId}' not found`,
+        de: (id, classId, missingId, instanceKind, classKind) => `${classKind}-Klasse '${classId}' von ${instanceKind} '${id}' konnte nicht aufgelöst werden: Klasse '${missingId}' nicht gefunden`,
+        fr: (id, classId, missingId, instanceKind, classKind) => `La classe ${classKind} '${classId}' de ${instanceKind} '${id}' n'a pas pu être résolue : classe '${missingId}' introuvable`,
+        es: (id, classId, missingId, instanceKind, classKind) => `No se pudo resolver la clase ${classKind} '${classId}' de ${instanceKind} '${id}': no se encontró la clase '${missingId}'`
+    },
+    688: {
+        en: (id, classId, instanceKind, reason) => `${instanceKind} '${id}' instanceOf '${classId}' is invalid: ${reason}`,
+        de: (id, classId, instanceKind, reason) => `${instanceKind} '${id}' instanceOf '${classId}' ist ungültig: ${reason}`,
+        fr: (id, classId, instanceKind, reason) => `${instanceKind} '${id}' instanceOf '${classId}' est invalide : ${reason}`,
+        es: (id, classId, instanceKind, reason) => `${instanceKind} '${id}' instanceOf '${classId}' no es válido: ${reason}`
+    },
 
     // General errors (690-699)
     690: {

@@ -10,18 +10,26 @@ import { ItemCache } from '../src/stores/item-cache';
 import { AssetCache } from '../src/stores/asset-cache';
 import { commitImport } from '../src/plugins/import/import-transaction';
 
-function packageResult(id: string, graph: object[]) {
+function packageResult(id: string, graph: object[], includePackageClass = true) {
     const pkg = new APackage().setJSONLD({
         '@context': { cas: 'https://example.org/cas#', d: 'https://example.org/data#', o: 'https://example.org/ontology#', owl: 'http://www.w3.org/2002/07/owl#' },
         '@id': id, '@type': 'cas:Package', 'cas:itemType': { '@id': 'cas:aPackage' },
-        'dcterms:modified': '2026-01-01T00:00:00Z', '@graph': graph
+        'dcterms:modified': '2026-01-01T00:00:00Z', '@graph': includePackageClass ? [packageClass, entityRoot, ...graph] : graph
     }, { checkConstraints: [] });
     return { ...pkg.status(), response: pkg.getItems() };
 }
 
+const packageClass = {
+    '@id': 'cas:Package', '@type': 'owl:Class', 'cas:itemType': { '@id': 'cas:Entity' },
+    'dcterms:title': [{ '@value': 'Package' }]
+};
+const entityRoot = {
+    '@id': 'cas:Entity', '@type': 'owl:Class', 'cas:itemType': { '@id': 'cas:Entity' },
+    'dcterms:title': [{ '@value': 'Entity' }]
+};
 const entityClass = {
     '@id': 'o:Type', '@type': 'owl:Class', 'cas:itemType': { '@id': 'cas:Entity' },
-    'dcterms:title': [{ '@value': 'Type' }]
+    'cas:specializes': { '@id': 'cas:Entity' }, 'dcterms:title': [{ '@value': 'Type' }]
 };
 const entity = {
     '@id': 'd:item', '@type': 'o:Type', 'cas:itemType': { '@id': 'cas:anEntity' },
@@ -52,6 +60,39 @@ test('rejects an unresolved cross-package reference without modifying the cache'
     const previousItems = ItemCache().items;
     await expect(commitImport([packageResult('d:one', [entity])], [], 'replace')).rejects.toThrow();
     expect(ItemCache().items).toBe(previousItems);
+});
+
+test('rejects a missing package class without modifying either cache', async () => {
+    const previousItems = ItemCache().items;
+    const previousAssets = AssetCache().assets;
+    await expect(commitImport([packageResult('d:one', [entityClass], false)], [], 'replace')).rejects.toThrow("Package class 'cas:Package' of aPackage 'd:one' could not be resolved: class 'cas:Package' not found");
+    expect(ItemCache().items).toBe(previousItems);
+    expect(AssetCache().assets).toBe(previousAssets);
+});
+
+test('rejects an entity with incomplete class ancestry without modifying either cache', async () => {
+    const previousItems = ItemCache().items;
+    const previousAssets = AssetCache().assets;
+    const invalidClass = { ...entityClass, 'cas:specializes': { '@id': 'o:Missing' } };
+    await expect(commitImport([packageResult('d:one', [entity, invalidClass])], [], 'replace'))
+        .rejects.toThrow("class 'o:Missing' not found");
+    expect(ItemCache().items).toBe(previousItems);
+    expect(AssetCache().assets).toBe(previousAssets);
+});
+
+test.each(['together', 'update'] as const)('resolves a package class from another package: %s', async mode => {
+    const types = packageResult('d:types', [entityClass]);
+    const data = packageResult('d:data', [entity], false);
+    if (mode === 'together') {
+        await expect(commitImport([data, types], [], 'replace')).resolves.toBe(2);
+    } else {
+        await commitImport([types], [], 'replace');
+        setActivePinia(createPinia());
+        await expect(commitImport([data], [], 'update')).resolves.toBe(1);
+    }
+    setActivePinia(createPinia());
+    await ItemCache().loadFromStorage();
+    expect(ItemCache().packages.find(item => item.id === 'd:data')?.status().ok).toBe(true);
 });
 
 test('validates cross-package references and leaves caches unchanged on persistence failure', async () => {
@@ -122,15 +163,16 @@ test('aborts both stores when writing assets throws synchronously', async () => 
     expect(AssetCache().assets.map(item => item.filename)).toEqual(['original.png']);
 });
 
-test('stages and persists nested packages and their children', async () => {
+test('stages nested packages whose type is defined in the enclosing graph', async () => {
     const parent = packageResult('d:parent', []);
-    const child = packageResult('d:child', [entityClass]);
+    const child = packageResult('d:child', [entityClass], false);
     (parent.response[0] as APackage).graph.push(child.response[0]);
     await commitImport([parent], [], 'replace');
     expect(ItemCache().items.map(item => item.id)).toEqual(expect.arrayContaining(['d:parent', 'd:child', 'o:Type']));
     setActivePinia(createPinia());
     await ItemCache().loadFromStorage();
     expect(ItemCache().items.map(item => item.id)).toEqual(expect.arrayContaining(['d:parent', 'd:child', 'o:Type']));
+    expect(ItemCache().packages.find(item => item.id === 'd:child')?.status().ok).toBe(true);
 });
 
 test('rejects cyclic nested packages', async () => {

@@ -22,7 +22,8 @@ export interface IHostedOntology {
     description?: string;  // optional brief description
 }
 
-const CAS_DOMAIN = 'http://product-information-graph.org/';
+const CAS_DOMAIN = 'https://www.omg.org/spec/CASCaRA/metamodel/';
+const PIG_DOMAIN = 'http://product-information-graph.org/';  // the schema server for the CASCaRA Graph and schemata
 const CAS_VERSION = '2026-11-25';
 const CAS_NS = 'cas:';
 const DCMI_NS = 'dcterms:';
@@ -47,16 +48,17 @@ export const DEF = {
     pigVersion: CAS_VERSION,
     defaultTime: 'T12:00:00',
     defaultTimezone: 'Z',
-    pigPath: CAS_DOMAIN,
-    jsonldSchemaPath: CAS_DOMAIN + 'schema/' + CAS_VERSION + '/jsonld/',
+    casPath: CAS_DOMAIN,
+    pigPath: PIG_DOMAIN,
+    jsonldSchemaPath: PIG_DOMAIN + 'schema/' + CAS_VERSION + '/jsonld/',
     xslPath: 'assets/xslt/',
  //   prefixShape: `${CAS_NS.slice(0, -1)}Shapes_`,  // for shapes of remotely defined ontologies, such as dcterms: and schema:
     suffixShape: '_shape',  // for CASCaRA (and local) shapes
     // Default for local terms (names) without an explicit namespace
     defaultDataNamespace: 'd:',  // for data instances
     defaultOntologyNamespace: 'o:',  // for (application or project) ontology
- //   defaultDataURL: CAS_DOMAIN + 'default/data#',  // URL for data instances
- //   defaultOntologyURL: CAS_DOMAIN + 'default/ontology#',  // URL for (application or project) ontology
+ //   defaultDataURL: PIG_DOMAIN + 'default/data#',  // URL for data instances
+ //   defaultOntologyURL: PIG_DOMAIN + 'default/ontology#',  // URL for (application or project) ontology
     minLengthId: 2,
     maxSizeXML: 6 * 1024 * 1024, // 6MB
     timeBetweenPages: 400,

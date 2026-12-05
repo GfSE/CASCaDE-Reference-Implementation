@@ -946,8 +946,8 @@ describe('PIG Package Constraint Validation', () => {
             expect(status.ok).toBe(false);
             expect(status.status).toBe(603); // Incomplete item instantiation
 
-            // statusText should indicate that the instanceOf reference is invalid (675)
-            expect(status.statusText).toContain('675'); // Invalid instanceOf reference (not found)
+            // The common class-resolution error identifies the missing class.
+            expect(status.statusText).toContain('687');
             expect(status.statusText).toContain('d:REQ-nonexistent-class-nok');
         });
 
@@ -997,8 +997,8 @@ describe('PIG Package Constraint Validation', () => {
             expect(status.ok).toBe(false);
             expect(status.status).toBe(603); // Incomplete item instantiation
 
-            // statusText should indicate that the instanceOf reference is invalid (673)
-            expect(status.statusText).toContain('675');
+            // The common invalid-class error identifies the instance.
+            expect(status.statusText).toContain('688');
             expect(status.statusText).toContain('d:REQ-wrong-class-type-nok');
         });
 
