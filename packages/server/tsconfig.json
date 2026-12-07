@@ -9,6 +9,9 @@
     },
     "types": [
       "node"
+    ],
+    "lib": [
+      "es2020"
     ]
   },
   "include": [

@@ -63,6 +63,11 @@ Other useful root-level scripts (each delegates to the `@cascara/vue` workspace)
 - `npm run lint` - lints the Vue app sources.
 - `npm run test:unit` - runs the unit tests of `@cascara/common` and `@cascara/vue`.
 
+The root TypeScript configuration covers root scripts and browser tests. Each package has its own
+configuration and module aliases; check them individually with `npx tsc --noEmit -p tsconfig.json`
+and `npx tsc --noEmit -p packages/<package>/tsconfig.json` for `common`, `vue`, and `server`.
+These checks do not type-check Vue single-file component templates.
+
 To create a full production build run from the repository root:
 ```
 npm run build

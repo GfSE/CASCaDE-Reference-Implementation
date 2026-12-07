@@ -62,7 +62,8 @@ test.describe('Saxon-JS browser runtime (ReqIF transformation)', () => {
         expect(result).toContain('aPackage');
         const doc = new DOMParser().parseFromString(result, 'application/xml');
         const imports = Array.from(doc.documentElement.childNodes)
-            .filter(node => node.nodeType === 1 && node.localName === 'import' && node.namespaceURI === doc.documentElement.namespaceURI)
+            .filter((node): node is ChildNode & Element => node.nodeType === 1)
+            .filter(node => node.localName === 'import' && node.namespaceURI === doc.documentElement.namespaceURI)
             .map(node => node.textContent);
         expect(imports).toEqual(['https://product-information-graph.org/semantic-infrastructure/2026-12-07/CASCaRA-Semantic-Infrastructure.cas.jsonld.zip']);
     });
