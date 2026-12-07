@@ -31,10 +31,6 @@ export type JsonArray = Array<JsonValue>
 export type tagIETF = string; // contains IETF language tag
 export type TISODateString = string;
 
-export interface INamespace {
-    tag: string; // e.g. a namespace tag, e.g. "cas:"
-    uri: string; // e.g. a namespace value, e.g. "https://product-information-graph.org/"
-}
 export interface IText {
     value: string;
 }

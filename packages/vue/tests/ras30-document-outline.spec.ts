@@ -11,12 +11,16 @@ import { vuetifyLayoutStubs } from './vuetify-layout-stubs';
 
 const dataDir = path.resolve(__dirname, '../../common/data/RAS30');
 const files = fs.readdirSync(dataDir).filter(file => file.toLowerCase().endsWith('.json'));
+const cases = files.flatMap(file => ['cas:PackageRoot', 'cas:Root'].map(rootType => ({ file, rootType })));
 
-test.each(files)('renders RAS entities under the manifest without a recycle bin: %s', file => {
+test.each(cases)('renders RAS entities under the manifest with $rootType: $file', ({ file, rootType }) => {
     setActivePinia(createPinia());
     const data = JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8')) as IRas30Core;
     const pkg = new APackage().setJSONLD(Ras30Importer.transform(data), { checkConstraints: [] });
     expect(pkg.status().ok).toBe(true);
+    const root = pkg.graph.find(item => item.instanceOf === 'cas:PackageRoot');
+    expect(root).toBeDefined();
+    root!.instanceOf = rootType;
     ItemCache().items = pkg.getItems();
     const wrapper = shallowMount(PageDocument, { global: { stubs: vuetifyLayoutStubs } });
     try {

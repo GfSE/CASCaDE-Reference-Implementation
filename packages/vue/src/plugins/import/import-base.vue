@@ -103,7 +103,7 @@
     import { Msg, IRsp, LOG } from '@cascara/common/lib/messages';
     import { ImportOptions } from '@cascara/common/import/import-options';
     import { ImportConfig } from '@/plugins/import/import-config';
-    import { commitImport } from '@/plugins/import/import-transaction';
+    import { commitImport, dependencyImportMessage } from '@/plugins/import/import-transaction';
 
     /**
      * Generic import dialog, driven by a format-specific ImportConfig (see import-config.ts).
@@ -180,9 +180,9 @@
                     const assets: IAsset[] = [];
                     const options: ImportOptions = { deferConstraints: true, stageAssets: batch => assets.push(...batch) };
                     const results = await this.importAllFiles(options);
-                    const count = await commitImport(results, assets, mode);
+                    const { selectedCount, dependencyCount } = await commitImport(results, assets, mode);
                     const action = mode === 'update' ? 'updated' : 'imported';
-                    this.successMessage = `Successfully ${action} ${count} package(s)`;
+                    this.successMessage = `Successfully ${action} ${selectedCount} package(s).${dependencyImportMessage(dependencyCount)}`;
                     setTimeout(async () => {
                         await this.$router.push({ name: 'Document' });
                         this.dialog = false;

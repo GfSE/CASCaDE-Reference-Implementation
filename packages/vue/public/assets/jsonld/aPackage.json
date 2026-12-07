@@ -49,6 +49,18 @@
       },
       "additionalProperties": false
     },
+    "cas:import": {
+      "type": "array",
+      "description": "URIs of packages imported by this package",
+      "items": {
+        "type": "object",
+        "properties": {
+          "@id": { "type": "string", "format": "uri" }
+        },
+        "required": [ "@id" ],
+        "additionalProperties": false
+      }
+    },
     "cas:revision": {
       "type": "string",
       "description": "Revision identifier for version control"
@@ -231,7 +243,7 @@
     }
   },
   "patternProperties": {
-    "^(?!cas:itemType|cas:revision|cas:priorRevision|@id|@type|dcterms:modified|dcterms:creator|dcterms:title|dcterms:description)([A-Za-z_][A-Za-z0-9_-]*:[^:\\s]+|https?://[^\\s]+)$": {
+    "^(?!(?:cas:itemType|cas:import|cas:revision|cas:priorRevision|@id|@type|dcterms:modified|dcterms:creator|dcterms:title|dcterms:description)$)([A-Za-z_][A-Za-z0-9_-]*:[^:\\s]+|https?://[^\\s]+)$": {
       "type": "array",
       "description": "Configurable properties and links with namespaced keys",
       "items": {

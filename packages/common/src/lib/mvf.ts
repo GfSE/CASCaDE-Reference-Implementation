@@ -30,6 +30,7 @@ const FROM_JSONLD = new Map<string, string>([
     ['rdfs:subPropertyOf', 'specializes'],
     [`${DEF.pfxNsMeta}specializes`, 'specializes'],
     [`${DEF.pfxNsMeta}itemType`, 'itemType'],
+    [`${DEF.pfxNsMeta}import`, 'import'],
     [`${DEF.pfxNsMeta}revision`, 'revision'],
     // ['owl:versionInfo', 'revision'],
     [`${DEF.pfxNsMeta}priorRevision`, 'priorRevision'],
@@ -75,6 +76,8 @@ const TO_JSONLD = new Map<string, string>(
 const FROM_XML = new Map<string, string>([
     //    ['@value', 'value'],
     //    ['@language', 'lang'],
+    ['owl:imports', 'import'],
+    [`${DEF.pfxNsMeta}import`, 'import'],
     [`${DEF.pfxNsMeta}revision`, 'revision'],
     ['owl:versionInfo', 'revision'],
     [`${DEF.pfxNsMeta}priorRevision`, 'priorRevision'],
@@ -124,6 +127,7 @@ const TO_XML = new Map<string, string>(
 // RDF/Turtle import/export:
 // Map entries with the same keys: The second prevails.
 const FROM_RDF = new Map<string, string>([
+    ['owl:imports', 'import'],
     ['a', 'instanceOf'],
     ['rdf:type', 'instanceOf'],
     ['rdfs:subClassOf', 'specializes'],

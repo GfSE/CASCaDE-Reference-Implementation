@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { APackage } from '../../common/src/schema/pig/ts/pig-metaclasses';
 import { JsonldImporter } from '../../common/src/import/jsonld/import-jsonld';
+import { XmlImporter } from '../../common/src/import/xml/import-xml';
 import { Ras30Importer } from '../../common/src/import/ras30/import-ras30';
 import { ItemCache } from '../src/stores/item-cache';
 import { AssetCache } from '../src/stores/asset-cache';
@@ -84,11 +85,11 @@ test.each(['together', 'update'] as const)('resolves a package class from anothe
     const types = packageResult('d:types', [entityClass]);
     const data = packageResult('d:data', [entity], false);
     if (mode === 'together') {
-        await expect(commitImport([data, types], [], 'replace')).resolves.toBe(2);
+        await expect(commitImport([data, types], [], 'replace')).resolves.toEqual({ selectedCount: 2, dependencyCount: 0 });
     } else {
         await commitImport([types], [], 'replace');
         setActivePinia(createPinia());
-        await expect(commitImport([data], [], 'update')).resolves.toBe(1);
+        await expect(commitImport([data], [], 'update')).resolves.toEqual({ selectedCount: 1, dependencyCount: 0 });
     }
     setActivePinia(createPinia());
     await ItemCache().loadFromStorage();
@@ -126,6 +127,38 @@ test('commits packages together and resolves loaded graph references on update',
     expect(ItemCache().items.map(item => item.id)).toEqual(expect.arrayContaining(['d:types', 'd:instances', 'o:Type', 'd:item']));
     expect(ItemCache().packages.find(item => item.id === 'd:instances')?.status().ok).toBe(true);
     expect(AssetCache().assets.map(item => item.filename)).toEqual(['image.png']);
+});
+
+test.each([
+    undefined,
+    [],
+    ['https://example.org/infrastructure.cas.jsonld', 'https://example.org/ontology.cas.xml']
+])('preserves package imports through persistence: %j', async imports => {
+    const result = packageResult('d:types', [entityClass]);
+    const pkg = result.response[0] as APackage;
+    pkg.set({ ...pkg.get(), import: imports }, { checkConstraints: [] });
+    expect(pkg.status().ok).toBe(true);
+    expect(pkg.get().import).toEqual(imports);
+    expect(pkg.getWithProxies().import).toEqual(imports);
+
+    const jsonSpy = jest.spyOn(JsonldImporter, 'import').mockResolvedValue([packageResult('d:json-dependency', [entityClass])]);
+    const xmlSpy = jest.spyOn(XmlImporter, 'import').mockResolvedValue([packageResult('d:xml-dependency', [entityClass])]);
+    try {
+        await commitImport([{ ...pkg.status(), response: pkg.getItems() }], [], 'replace');
+        setActivePinia(createPinia());
+        await ItemCache().loadFromStorage();
+        const restored = ItemCache().packages.find(item => item.id === 'd:types');
+        expect(restored?.status().ok).toBe(true);
+        expect(restored?.get().import).toEqual(imports);
+
+        await commitImport([packageResult('d:other', [entity], false)], [], 'update');
+        setActivePinia(createPinia());
+        await ItemCache().loadFromStorage();
+        expect(ItemCache().packages.find(item => item.id === 'd:types')?.get().import).toEqual(imports);
+    } finally {
+        jsonSpy.mockRestore();
+        xmlSpy.mockRestore();
+    }
 });
 
 test('invalid replacement preserves persisted items and assets', async () => {
@@ -215,9 +248,9 @@ test.each(['together', 'update'] as const)('imports RAS data and semantic ontolo
         await commitImport(ontologies, [], 'replace');
         setActivePinia(createPinia());
         await ItemCache().loadFromStorage();
-        await expect(commitImport(data, [], 'update')).resolves.toBe(data.length);
+        await expect(commitImport(data, [], 'update')).resolves.toEqual({ selectedCount: data.length, dependencyCount: 0 });
     } else {
-        await expect(commitImport([...data, ...ontologies], [], 'replace')).resolves.toBe(data.length + ontologies.length);
+        await expect(commitImport([...data, ...ontologies], [], 'replace')).resolves.toEqual({ selectedCount: data.length + ontologies.length, dependencyCount: 0 });
     }
     setActivePinia(createPinia());
     await ItemCache().loadFromStorage();

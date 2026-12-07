@@ -141,7 +141,7 @@ import {
     ItemCache
 } from '@/stores/item-cache';
 
-import { commitImport } from '@/plugins/import/import-transaction';
+import { commitImport, dependencyImportMessage } from '@/plugins/import/import-transaction';
 
 
 @Options({
@@ -348,9 +348,9 @@ import { commitImport } from '@/plugins/import/import-transaction';
 
             try {
                 const results = await Neo4jImporter.import(this.getConnection(), { deferConstraints: true });
-                const count = await commitImport(results, [], mode);
+                const { selectedCount, dependencyCount } = await commitImport(results, [], mode);
                 const action = mode === 'update' ? 'updated' : 'imported';
-                this.successMessage = `Successfully ${action} ${count} CASCaRA package(s) from Neo4j.`;
+                this.successMessage = `Successfully ${action} ${selectedCount} CASCaRA package(s) from Neo4j.${dependencyImportMessage(dependencyCount)}`;
                 setTimeout(async () => {
                     await this.$router.push({ name: 'Document' });
                     this.dialog = false;

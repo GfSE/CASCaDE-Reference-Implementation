@@ -13,8 +13,18 @@ import { APackage, IAPackage, PigItemType, TPigItem } from '@cascara/common/sche
 import { IRsp } from '@cascara/common/lib/messages';
 import { ItemCache } from '@/stores/item-cache';
 import { AssetCache, IAsset } from '@/stores/asset-cache';
+import { resolvePackageImports } from '@/plugins/import/resolve-package-imports';
 
 export type ImportMode = 'replace' | 'update';
+
+export interface ImportSummary {
+    selectedCount: number;
+    dependencyCount: number;
+}
+
+export function dependencyImportMessage(count: number): string {
+    return count ? ` ${count} additional package(s) loaded via package imports.` : '';
+}
 
 function openDatabase(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
@@ -32,7 +42,7 @@ function openDatabase(): Promise<IDBDatabase> {
 let importQueue: Promise<void> = Promise.resolve();
 
 /** Serialize imports so each transaction stages against the preceding committed graph. */
-export async function commitImport(results: IRsp<unknown>[], stagedAssets: IAsset[], mode: ImportMode): Promise<number> {
+export async function commitImport(results: IRsp<unknown>[], stagedAssets: IAsset[], mode: ImportMode): Promise<ImportSummary> {
     const previous = importQueue;
     let release!: () => void;
     importQueue = new Promise<void>(resolve => { release = resolve; });
@@ -45,10 +55,14 @@ export async function commitImport(results: IRsp<unknown>[], stagedAssets: IAsse
 }
 
 /** Validate a detached effective graph and persist items and assets in one IndexedDB transaction. */
-async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset[], mode: ImportMode): Promise<number> {
+async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset[], mode: ImportMode): Promise<ImportSummary> {
     if (!results.length) throw new Error('No packages were imported.');
     const failures = results.filter(result => !result.ok);
     if (failures.length) throw new Error(failures.map(result => `${result.statusText} (${result.status})`).join('\n'));
+
+    const selectedCount = results.length;
+    stagedAssets = [...stagedAssets];
+    results = await resolvePackageImports(results, stagedAssets);
 
     const cache = ItemCache();
     const assetCache = AssetCache();
@@ -182,5 +196,5 @@ async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset
     assetCache.assets = finalAssets;
     assetCache.initialized = true;
     assetCache.loadError = null;
-    return results.length;
+    return { selectedCount, dependencyCount: results.length - selectedCount };
 }

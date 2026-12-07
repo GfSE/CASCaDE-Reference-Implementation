@@ -14,11 +14,14 @@
  */
 
 /**
- * Interface for hosted ontology definitions
+ * Interface for namespace hosted ontology definition
  */
-export interface IHostedOntology {
-    tag: string;    // namespace prefix with colon (e.g., 'dcterms:')
-    uri: string;    // base URI of the ontology
+export type TUri = string;  // a URI string, e.g. "https://product-information-graph.org/"
+export interface INamespace {
+    tag: string; // e.g. a namespace tag, e.g. "cas:"
+    uri: TUri; // e.g. a namespace value, e.g. "https://product-information-graph.org/"
+}
+export interface IHostedOntology extends INamespace {
     description?: string;  // optional brief description
 }
 
@@ -61,7 +64,7 @@ export const DEF = {
  //   defaultOntologyURL: PIG_DOMAIN + 'default/ontology#',  // URL for (application or project) ontology
     minLengthId: 2,
     maxSizeXML: 6 * 1024 * 1024, // 6MB
-    timeBetweenPages: 400,
+    timeBetweenPages: 2000,
     pfxNsMeta: CAS_NS,
     pfxNsSemi: CAS_NS,
     pfxNsDcmi: DCMI_NS,

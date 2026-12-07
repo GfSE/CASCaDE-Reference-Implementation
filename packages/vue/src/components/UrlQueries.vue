@@ -50,7 +50,7 @@
     import { DEF } from '@cascara/common/lib/definitions';
     import { IAsset } from '@/stores/asset-cache';
     import { ImportOptions } from '@cascara/common/import/import-options';
-    import { commitImport } from '@/plugins/import/import-transaction';
+    import { commitImport, dependencyImportMessage } from '@/plugins/import/import-transaction';
     import { IRsp, LOG } from '@cascara/common/lib/messages';
     import { JsonldImporter } from '@cascara/common/import/jsonld/import-jsonld';
     import { XmlImporter } from '@cascara/common/import/xml/import-xml';
@@ -168,9 +168,9 @@
 
                     const assets: IAsset[] = [];
                     const results = await importFn(url, { deferConstraints: true, stageAssets: batch => assets.push(...batch) });
-                    const count = await commitImport(results, assets, mode);
+                    const { selectedCount, dependencyCount } = await commitImport(results, assets, mode);
                     const action = mode === 'update' ? 'updated' : 'imported';
-                    this.successMessage = `Successfully ${action} ${count} package(s) from URL`;
+                    this.successMessage = `Successfully ${action} ${selectedCount} package(s) from URL.${dependencyImportMessage(dependencyCount)}`;
                     setTimeout(async () => {
                         await this.$router.push({ name: 'Document' });
                     }, DEF.timeBetweenPages);

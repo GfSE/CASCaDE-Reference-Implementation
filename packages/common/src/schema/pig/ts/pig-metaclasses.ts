@@ -90,11 +90,11 @@
  */
 
 import { IRsp, rspOK, Msg, Rsp, LOG } from "../../../lib/messages";
-import { DEF, RE } from "../../../lib/definitions";
-import { LIB, INamespace, ILanguageText, IText, MultiLanguageText } from "../../../lib/helpers";
+import { DEF, RE, TUri, INamespace } from "../../../lib/definitions";
+import { JsonPrimitive, JsonValue, JsonObject, TISODateString } from "../../../lib/helpers";
+import { LIB, ILanguageText, IText, MultiLanguageText } from "../../../lib/helpers";
 import { MVF } from "../../../lib/mvf";
 import { PLI, NodeType } from "../../../lib/platform-independence";
-import { JsonPrimitive, JsonValue, JsonObject, TISODateString } from "../../../lib/helpers";
 import { SCH } from '../json/pig-schemata';
 import { checkConstraintsForPackage } from './pig-package-constraints';
 
@@ -1462,8 +1462,8 @@ export class ARelationship extends AnElement implements IARelationship {
 }
 // For packages:
 export interface IAPackage extends IAnElement {
-    instanceOf: TPigId;  // required for APackage according to JSON schema
     context?: INamespace[] | string | Record<string, string>;
+    import?: TUri[];  // array of package URIs that are imported (referenced) by this package
     graph: TPigItem[];
 }
 
@@ -1484,6 +1484,7 @@ export interface IAPackageProxy {
 
 export class APackage extends AnElement implements IAPackage {
     context?: INamespace[] | string | Record<string, string>;
+    import?: TUri[];
     graph: TPigItem[] = [];
 
     constructor() {
@@ -1589,6 +1590,7 @@ export class APackage extends AnElement implements IAPackage {
         // Now set the package properties and instantiated graph (with errors if any)
         super.set(_pkg);
         this.context = _context;
+        this.import = _pkg.import;
         this.graph = instantiatedGraph;
 
         if (errors.length > 0) {
@@ -1608,6 +1610,7 @@ export class APackage extends AnElement implements IAPackage {
         const pkg = {
             ...super.get(),
             context: this.context,
+            import: this.import,
             graph: this.graph?.map(item => {
                 return item.get();
             })
@@ -1626,6 +1629,7 @@ export class APackage extends AnElement implements IAPackage {
         const pkg = {
             ...super.get(),
             context: this.context,
+            import: this.import,
             graph: this.graph?.map(item => ({ id: item.id, itemType: item.itemType }))
         } as IAPackage;
         return LIB.stripUndefinedAndNull(pkg);
@@ -1669,6 +1673,7 @@ export class APackage extends AnElement implements IAPackage {
 
         super.set(_pkg);
         this.context = _context;
+        this.import = _pkg.import;
         this.graph = resolvedGraph;
         this.lastStatus = pkgValidation;
 
@@ -2457,6 +2462,7 @@ function xmlToJson(xml: stringXML): IRsp<unknown> {
  * - PIG instances (anEntity, aRelationship)
  * - Configurable properties (cas:aProperty)
  * - Configurable links (cas:aSourceLink, cas:aTargetLink)
+ * - Package imports (cas:import and owl:imports), including rdf:resource URIs
  * 
  * @param xmlElement - XML DOM Element to convert
  * @returns JSON representation of the element
@@ -2517,6 +2523,18 @@ function xmlElementToJson(xmlElement: ElementXML): JsonObject {
         if (child.nodeType === NodeType.ELEMENT_NODE) {
             const childElement = child as ElementXML;
             const childTagName = childElement.tagName;
+
+            // import (cas:import and owl:imports as defined in mvf.ts), including rdf:resource URIs
+            if (tagName === PigItemType.aPackage && MVF.mapTerm(childTagName, MVF.fromXML) === 'import') {
+                const imports = (result.import ??= []) as JsonValue[];
+                const text = childElement.textContent?.trim() ?? '';
+                const hasResource = childElement.hasAttributeNS('http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'resource');
+                const resource = childElement.getAttributeNS('http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'resource');
+                const hasElements = Array.from(childElement.childNodes).some(node => node.nodeType === NodeType.ELEMENT_NODE);
+                // Ambiguous or nested values must fail URI validation rather than be silently discarded.
+                imports.push(hasElements || (hasResource && text) ? '' : hasResource ? (resource ?? '').trim() : text);
+                continue;
+            }
 
             // Special handling for configurable properties and links of instances (anEntity, aRelationship, aPackage)
             if (childTagName === PigItemType.aProperty) {

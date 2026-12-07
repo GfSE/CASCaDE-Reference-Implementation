@@ -540,6 +540,11 @@ class PigSchemaFactory {
                     format: 'date-time'
                 },
                 creator: { type: 'string' },
+                import: {
+                    type: 'array',
+                    description: 'URIs of packages imported by this package',
+                    items: { type: 'string', format: 'uri' }
+                },
                 graph: {
                     type: 'array',
                     items: {
