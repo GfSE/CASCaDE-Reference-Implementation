@@ -26,7 +26,7 @@ export interface IHostedOntology extends INamespace {
 }
 
 const PIG_DOMAIN = 'https://product-information-graph.org/';  // the schema server for the CASCaRA Graph and schemata
-const CAS_DOMAIN = 'https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/';
+const CAS_DOMAIN = 'https://product-information-graph.org/semantic-infrastructure/2026-12-17/';
 const CAS_VERSION = '2026-11-25';
 const CAS_NS = 'cas:';
 const DCMI_NS = 'dcterms:';

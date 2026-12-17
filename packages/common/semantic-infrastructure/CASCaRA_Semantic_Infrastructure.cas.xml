@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <cas:aPackage
-	xmlns:cas="https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/"
+	xmlns:cas="https://product-information-graph.org/semantic-infrastructure/2026-12-17/"
 	xmlns:dcterms="http://purl.org/dc/terms/"
 	xmlns:mvf="https://www.omg.org/spec/MVF/MultipleVocabularyFacility/"
 	xmlns:mvf-trm="https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/"
@@ -9,7 +9,7 @@
 	xmlns:skos="http://www.w3.org/2004/02/skos/core#"
 	xmlns:xs="http://www.w3.org/2001/XMLSchema#"
 	xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-	id="cas:CASCaRA-Semantic-Infrastructure"
+	id="cas:CASCaRA_Semantic_Infrastructure"
 	rdf:type="cas:Package">
 
 	<dcterms:title xml:lang="en">CASCaRA Semantic Infrastructure</dcterms:title>

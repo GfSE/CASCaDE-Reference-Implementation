@@ -1,6 +1,6 @@
 {
   "@context": {
-    "cas": "https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/",
+    "cas": "https://product-information-graph.org/semantic-infrastructure/2026-12-17/",
     "dcterms": "http://purl.org/dc/terms/",
     "mvf": "https://www.omg.org/spec/MVF/MultipleVocabularyFacility/",
     "mvf-trm": "https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/",
@@ -9,7 +9,7 @@
     "skos": "http://www.w3.org/2004/02/skos/core#",
     "xs": "http://www.w3.org/2001/XMLSchema#"
   },
-  "@id": "cas:CASCaRA-Semantic-Infrastructure",
+  "@id": "cas:CASCaRA_Semantic_Infrastructure",
   "@type": "cas:Package",
   "@graph": [
     {

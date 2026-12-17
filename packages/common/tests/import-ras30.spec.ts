@@ -3,7 +3,7 @@ import * as path from 'path';
 import { IRas30Core, Ras30Importer } from '../src/import/ras30/import-ras30';
 
 const dataDir = path.resolve(__dirname, '../data/RAS30');
-const infrastructure = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../ontology/Semantic-Infrastructure/CASCaRA-Semantic-Infrastructure.cas.jsonld'), 'utf8'));
+const infrastructure = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../semantic-infrastructure/CASCaRA_Semantic_Infrastructure.cas.jsonld'), 'utf8'));
 
 function findJsonFiles(dir: string): string[] {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

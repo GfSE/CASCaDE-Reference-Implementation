@@ -27,6 +27,9 @@
                 <v-list-item border="md" to="/graph">
                     <h3>Graph</h3>
                 </v-list-item>
+                <v-list-item border="md" to="/release-notes">
+                    <h3>Release Notes</h3>
+                </v-list-item>
                 <v-list-item border="md" to="/credits">
                     <h3>Credits</h3>
                 </v-list-item>

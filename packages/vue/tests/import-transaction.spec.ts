@@ -262,7 +262,7 @@ test.each(['together', 'update'] as const)('imports RAS data and semantic ontolo
     const common = path.resolve(__dirname, '../../common');
     const ontologyFiles = [
         path.join(common, 'ontology/ras30/ras30.cas.jsonld'),
-        path.join(common, 'ontology/Semantic-Infrastructure/CASCaRA-Semantic-Infrastructure.cas.jsonld')
+        path.join(common, 'semantic-infrastructure/CASCaRA_Semantic_Infrastructure.cas.jsonld')
     ];
     const ontologies = (await Promise.all(ontologyFiles.map(file => JsonldImporter.import(file, { deferConstraintChecks: true })))).flat();
     const dataDir = path.join(common, 'data/RAS30');

@@ -44,11 +44,11 @@ afterEach(() => jest.restoreAllMocks());
 
 const common = path.resolve(__dirname, '../../common');
 const fmiDir = path.join(common, 'data', 'FMI');
-const infrastructureUrl = 'https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA-Semantic-Infrastructure.cas.jsonld';
+const infrastructureUrl = 'https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA_Semantic_Infrastructure.cas.jsonld';
 const fmiModels = [...fs.readdirSync(fmiDir).filter(file => file.endsWith('.fmu')), 'plant_Euler_0_001.modelDescription.xml'];
 
 test.each(fmiModels)('validates FMI model %s after loading semantic infrastructure', async model => {
-    const infrastructure = fs.readFileSync(path.join(common, 'ontology', 'Semantic-Infrastructure', 'CASCaRA-Semantic-Infrastructure.cas.jsonld'));
+    const infrastructure = fs.readFileSync(path.join(common, 'semantic-infrastructure', 'CASCaRA_Semantic_Infrastructure.cas.jsonld'));
     const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async input => {
         if (String(input) !== infrastructureUrl) throw new Error(`Unexpected request ${String(input)}`);
         return new Response(infrastructure);
@@ -63,10 +63,10 @@ test.each(fmiModels)('validates FMI model %s after loading semantic infrastructu
     expect(pkg.context).toEqual(expect.arrayContaining([{ tag: 'cas:', uri: JSON.parse(infrastructure.toString())['@context'].cas }]));
     await expect(commitImport(results, assets, 'replace')).resolves.toEqual({ selectedCount: 1, dependencyCount: 1 });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA-Semantic-Infrastructure']));
+    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA_Semantic_Infrastructure']));
     setActivePinia(createPinia());
     await ItemCache().loadFromStorage();
-    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA-Semantic-Infrastructure']));
+    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA_Semantic_Infrastructure']));
 }, 30000);
 
 test('does not commit an FMI package if its dependency cannot be loaded', async () => {
@@ -81,7 +81,7 @@ const reqifDir = path.join(common, 'data', 'ReqIF');
 const reqifFiles = fs.readdirSync(reqifDir).filter(file => file.endsWith('.reqif'));
 
 test.each(reqifFiles)('validates ReqIF document %s after loading semantic infrastructure', async file => {
-    const infrastructure = fs.readFileSync(path.join(common, 'ontology', 'Semantic-Infrastructure', 'CASCaRA-Semantic-Infrastructure.cas.jsonld'));
+    const infrastructure = fs.readFileSync(path.join(common, 'semantic-infrastructure', 'CASCaRA_Semantic_Infrastructure.cas.jsonld'));
     const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async input => {
         if (String(input) !== infrastructureUrl) throw new Error(`Unexpected request ${String(input)}`);
         return new Response(infrastructure);
@@ -95,10 +95,10 @@ test.each(reqifFiles)('validates ReqIF document %s after loading semantic infras
     expect(pkg.context).toEqual(expect.arrayContaining([{ tag: 'cas:', uri: JSON.parse(infrastructure.toString())['@context'].cas }]));
     await expect(commitImport(results, [], 'replace')).resolves.toEqual({ selectedCount: 1, dependencyCount: 1 });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA-Semantic-Infrastructure']));
+    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA_Semantic_Infrastructure']));
     setActivePinia(createPinia());
     await ItemCache().loadFromStorage();
-    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA-Semantic-Infrastructure']));
+    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA_Semantic_Infrastructure']));
 }, 30000);
 
 test('does not commit a ReqIF package if its dependency cannot be loaded', async () => {

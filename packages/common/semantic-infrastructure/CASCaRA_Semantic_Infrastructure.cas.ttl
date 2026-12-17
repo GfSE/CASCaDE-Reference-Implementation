@@ -11,14 +11,14 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix dash: <http://datashapes.org/dash#> .
 
-cas:CASCaRA-Semantic-Infrastructure_ontology
+cas:CASCaRA_Semantic_Infrastructure_ontology
 	a owl:Ontology ;
 	dcterms:contributor "mailto:Oskar.Dungern@gfse.org"^^xs:anyURI ,
 		"mailto:Michael.Kirsch@prostep.com"^^xs:anyURI ;
 	dcterms:license "https://creativecommons.org/licenses/by-sa/4.0/"^^xs:anyURI ;
 	owl:versionInfo "2026-11-25" .
 
-cas:CASCaRA-Semantic-Infrastructure
+cas:CASCaRA_Semantic_Infrastructure
 	a cas:Package ;
 	rdfs:label "CASCaRA Semantic Infrastructure"@en ;
 	rdfs:comment "Defines reserved types to more easily interpret a CASCaRA Graph."@en ;

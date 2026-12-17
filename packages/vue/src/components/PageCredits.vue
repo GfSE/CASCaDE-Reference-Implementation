@@ -4,7 +4,6 @@
             <!-- Contributors Column -->
             <v-col cols="6" class="d-flex">
                 <v-sheet border="md"
-                         color="surface-light"
                          rounded="lg"
                          class="credits-sheet">
                     <h2 class="column-title">Contributors</h2>
@@ -21,7 +20,6 @@
             <!-- Software Column -->
             <v-col cols="6" class="d-flex">
                 <v-sheet border="md"
-                         color="surface-light"
                          rounded="lg"
                          class="credits-sheet">
                     <h2 class="column-title">Software Used</h2>
@@ -95,6 +93,7 @@
     .credits-sheet {
         width: 100%;
         min-width: 0;
+        background-color: #fff !important;
     }
 
     .credits-sheet :deep(table) {

@@ -10,7 +10,7 @@ const one = 'https://example.org/infrastructure.cas.jsonld';
 const two = 'https://example.org/ontology.cas.xml';
 const three = 'https://example.org/other.cas.xml';
 const jsonld = {
-    '@context': { cas: DEF.casPath, d: 'https://example.org/data#' },
+    '@context': { cas: DEF.casPath, d: 'https://example.org/data#', o: 'https://example.org/ontology#', owl: 'http://www.w3.org/2002/07/owl#' },
     '@id': 'd:package', '@type': 'cas:Package', 'cas:itemType': { '@id': 'cas:aPackage' },
     'dcterms:modified': '2026-12-07T12:00:00Z',
     '@graph': [{ '@id': 'cas:Package', '@type': 'owl:Class', 'cas:itemType': { '@id': 'cas:Entity' }, 'dcterms:title': [{ '@value': 'Package' }] }]
@@ -20,6 +20,35 @@ const xml = (imports: string) => `<cas:aPackage xmlns:cas="${DEF.casPath}" xmlns
     <graph><cas:Entity id="cas:Package" rdf:type="owl:Class"><dcterms:title>Package</dcterms:title></cas:Entity></graph>
 </cas:aPackage>`;
 const options = { checkConstraints: [] };
+
+function equivalentPackage(instanceOf: string) {
+    const graph = [
+        ...jsonld['@graph'],
+        {
+            '@id': 'd:item', '@type': instanceOf, 'cas:itemType': { '@id': 'cas:anEntity' },
+            'dcterms:title': [{ '@value': 'Test item' }], 'dcterms:modified': '2026-12-07T12:00:00Z'
+        }
+    ];
+    const document = { ...jsonld, '@graph': graph };
+    const xmlDocument = xml('').replace('</graph>', `<cas:anEntity id="d:item" rdf:type="${instanceOf}"><dcterms:title>Test item</dcterms:title><dcterms:modified>2026-12-07T12:00:00Z</dcterms:modified></cas:anEntity></graph>`);
+    return { document, xmlDocument };
+}
+
+test.each(['cas:Package', 'o:Missing'])('applies the same consistency checks to JSON-LD and XML (%s)', async instanceOf => {
+    const { document, xmlDocument } = equivalentPackage(instanceOf);
+    const [jsonResult] = await JsonldImporter.import(new Blob([JSON.stringify(document)]));
+    const [xmlResult] = await XmlImporter.import(new Blob([xmlDocument]));
+
+    expect(jsonResult.ok).toBe(xmlResult.ok);
+    expect(jsonResult.status).toBe(xmlResult.status);
+    if (instanceOf === 'cas:Package') {
+        expect(jsonResult.ok).toBe(true);
+    } else {
+        expect(jsonResult.ok).toBe(false);
+        expect(jsonResult.statusText).toContain('o:Missing');
+        expect(xmlResult.statusText).toContain('o:Missing');
+    }
+});
 
 test('maps native import vocabulary in both directions', () => {
     expect(MVF.fromJSONLD.get('cas:import')).toBe('import');
