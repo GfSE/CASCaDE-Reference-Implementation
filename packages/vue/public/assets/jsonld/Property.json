@@ -114,7 +114,6 @@
   },
   "required": [
     "@id",
-    "@type",
     "cas:itemType",
     "dcterms:title",
     "sh:datatype"

@@ -347,7 +347,7 @@ import { commitImport, dependencyImportMessage } from '@/plugins/import/import-t
 
 
             try {
-                const results = await Neo4jImporter.import(this.getConnection(), { deferConstraints: true });
+                const results = await Neo4jImporter.import(this.getConnection(), { deferConstraintChecks: true });
                 const { selectedCount, dependencyCount } = await commitImport(results, [], mode);
                 const action = mode === 'update' ? 'updated' : 'imported';
                 this.successMessage = `Successfully ${action} ${selectedCount} CASCaRA package(s) from Neo4j.${dependencyImportMessage(dependencyCount)}`;

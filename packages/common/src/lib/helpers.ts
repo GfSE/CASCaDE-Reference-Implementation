@@ -727,7 +727,7 @@ export const LIB = {
      * @returns True if the tag is a context ontology
      */
     isContext(tag: string): boolean {
-        return DEF.contextOntologies.some(ont => ont.tag === tag);
+        return DEF.foreignOntology.some(ont => ont.tag === tag);
     },
     /**
      * Check if an ID belongs to a context ontology
@@ -745,7 +745,7 @@ export const LIB = {
         }
 
         // Check if it's a full URI that starts with a context ontology URI
-        return DEF.contextOntologies.some(ont => id.startsWith(ont.uri));
+        return DEF.foreignOntology.some(ont => id.startsWith(ont.uri));
     },
     /**
      * Check if a tag is a hosted ontology
@@ -754,7 +754,7 @@ export const LIB = {
      * @returns True if the tag is a hosted ontology
      */
     isHostedOntology(tag: string): boolean {
-        return DEF.hostedOntologies.some(ont => ont.tag === tag);
+        return DEF.hostedOntology.some(ont => ont.tag === tag);
     },
     /**
      * Check if an ID belongs to a hosted ontology
@@ -772,7 +772,7 @@ export const LIB = {
         }
 
         // Check if it's a full URI that starts with a hosted ontology URI
-        return DEF.hostedOntologies.some(ont => id.startsWith(ont.uri));
+        return DEF.hostedOntology.some(ont => id.startsWith(ont.uri));
     },
     /**
      * Get the shape identifier for a term.
@@ -786,7 +786,7 @@ export const LIB = {
         const colonIndex = term.indexOf(':');
         if (colonIndex > 0) {
             const tag = term.substring(0, colonIndex + 1); // Include the colon
-            const ontology = DEF.hostedOntologies.find(ont => ont.tag === tag);
+            const ontology = DEF.hostedOntology.find(ont => ont.tag === tag);
             if (ontology) {
                 return ontology.uri + term.substring(colonIndex + 1);
             }

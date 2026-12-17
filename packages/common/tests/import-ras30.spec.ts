@@ -3,6 +3,7 @@ import * as path from 'path';
 import { IRas30Core, Ras30Importer } from '../src/import/ras30/import-ras30';
 
 const dataDir = path.resolve(__dirname, '../data/RAS30');
+const infrastructure = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../ontology/Semantic-Infrastructure/CASCaRA-Semantic-Infrastructure.cas.jsonld'), 'utf8'));
 
 function findJsonFiles(dir: string): string[] {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -25,6 +26,7 @@ describe('RAS 3.0 transformation', () => {
             const doc = Ras30Importer.transform(data, { modified: '2026-01-01T00:00:00Z' });
             const graph = doc['@graph'] as Record<string, unknown>[];
             expect(graph.length).toBeGreaterThan(0);
+            expect(doc['@context']).toHaveProperty('cas', infrastructure['@context'].cas);
             expect(doc['@type']).toBe('cas:Manifest-RAS30');
             expect(doc).not.toHaveProperty('cas:hasRoot');
             const roots = graph.filter(item => item['@type'] === 'cas:PackageRoot');

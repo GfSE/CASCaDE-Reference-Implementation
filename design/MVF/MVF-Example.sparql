@@ -1,0 +1,22 @@
+PREFIX rdf: <http://w3.org>
+PREFIX mvf: <https://omg.org>
+
+SELECT ?dictionary ?concept ?neutralDescription ?language ?term ?definition
+WHERE {
+  # 1. Find all concepts and their parent dictionary
+  ?concept rdf:type mvf:MVFEntry ;
+           mvf:isMemberOf ?dictionary .
+  OPTIONAL { ?concept mvf:hasDescription ?neutralDescription . }
+
+  # 2. Join the vocabulary entries linked to each concept
+  ?vocabEntry rdf:type mvf:VocabularyEntry ;
+              mvf:hasMVFEntry ?concept ;
+              mvf:isMemberOf ?vocabulary ;
+              mvf:hasName ?term .
+  OPTIONAL { ?vocabEntry mvf:hasDefinition ?definition . }
+
+  # 3. Retrieve the language code of the vocabulary
+  ?vocabulary rdf:type mvf:Vocabulary ;
+              mvf:hasLanguage ?language .
+}
+ORDER BY ?concept ?language

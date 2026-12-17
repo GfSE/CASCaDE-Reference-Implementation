@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import * as fs from 'fs';
 import * as path from 'path';
-import { APackage } from '../../common/src/schema/pig/ts/pig-metaclasses';
+import { APackage, AProperty, PigItemType } from '../../common/src/schema/pig/ts/pig-metaclasses';
 import { JsonldImporter } from '../../common/src/import/jsonld/import-jsonld';
 import { XmlImporter } from '../../common/src/import/xml/import-xml';
 import { Ras30Importer } from '../../common/src/import/ras30/import-ras30';
@@ -76,7 +76,7 @@ test('rejects an entity with incomplete class ancestry without modifying either 
     const previousAssets = AssetCache().assets;
     const invalidClass = { ...entityClass, 'cas:specializes': { '@id': 'o:Missing' } };
     await expect(commitImport([packageResult('d:one', [entity, invalidClass])], [], 'replace'))
-        .rejects.toThrow("class 'o:Missing' not found");
+        .rejects.toThrow("specializes: o:Missing - not found in loaded or staged graph");
     expect(ItemCache().items).toBe(previousItems);
     expect(AssetCache().assets).toBe(previousAssets);
 });
@@ -94,6 +94,29 @@ test.each(['together', 'update'] as const)('resolves a package class from anothe
     setActivePinia(createPinia());
     await ItemCache().loadFromStorage();
     expect(ItemCache().packages.find(item => item.id === 'd:data')?.status().ok).toBe(true);
+});
+
+test('rejects a wrong staged type even when a loaded definition would match', async () => {
+    await commitImport([packageResult('d:types', [entityClass])], [], 'replace');
+    const previousItems = ItemCache().items;
+    const wrongType = {
+        '@id': 'o:Type', '@type': 'owl:DatatypeProperty', 'cas:itemType': { '@id': 'cas:Property' },
+        'dcterms:title': [{ '@value': 'Wrong type' }], 'sh:datatype': { '@id': 'xs:string' }
+    };
+    await expect(commitImport([packageResult('d:data', [entity], false), packageResult('d:wrong', [wrongType])], [], 'update'))
+        .rejects.toThrow(/o:Type.*expected cas:Entity/);
+    expect(ItemCache().items).toBe(previousItems);
+});
+
+test('enforces requireLoadedTypes for context references during import', async () => {
+    const result = packageResult('d:context', []);
+    const pkg = result.response[0] as APackage;
+    if (!Array.isArray(pkg.context)) throw new Error('Expected normalized namespace context');
+    pkg.context.push({ tag: 'dcterms:', uri: 'http://purl.org/dc/terms/' });
+    pkg.hasProperty = [new AProperty().set({ itemType: PigItemType.aProperty, instanceOf: 'dcterms:contributor', value: 'test' })];
+    await expect(commitImport([result], [], 'replace', { requireLoadedTypes: true })).rejects.toThrow(/dcterms:contributor/);
+    expect(ItemCache().items).toHaveLength(0);
+    await expect(commitImport([result], [], 'replace')).resolves.toEqual({ selectedCount: 1, dependencyCount: 0 });
 });
 
 test('validates cross-package references and leaves caches unchanged on persistence failure', async () => {
@@ -228,7 +251,9 @@ test('serializes simultaneous updates', async () => {
 test('rejects packages using the same prefix for different namespaces', async () => {
     const first = packageResult('d:first', [entityClass]);
     const second = packageResult('d:second', [entity]);
-    (second.response[0] as APackage).context = { d: 'https://other.example/data#' };
+    const pkg = second.response[0] as APackage;
+    if (!Array.isArray(pkg.context)) throw new Error('Expected normalized namespace context');
+    pkg.context = pkg.context.map(ns => ns.tag === 'd:' ? { ...ns, uri: 'https://other.example/data#' } : ns);
     await expect(commitImport([first, second], [], 'replace')).rejects.toThrow('Conflicting namespace');
     expect(ItemCache().items).toHaveLength(0);
 });
@@ -239,11 +264,11 @@ test.each(['together', 'update'] as const)('imports RAS data and semantic ontolo
         path.join(common, 'ontology/ras30/ras30.cas.jsonld'),
         path.join(common, 'ontology/Semantic-Infrastructure/CASCaRA-Semantic-Infrastructure.cas.jsonld')
     ];
-    const ontologies = (await Promise.all(ontologyFiles.map(file => JsonldImporter.import(file, { deferConstraints: true })))).flat();
+    const ontologies = (await Promise.all(ontologyFiles.map(file => JsonldImporter.import(file, { deferConstraintChecks: true })))).flat();
     const dataDir = path.join(common, 'data/RAS30');
     const files = fs.readdirSync(dataDir).filter(file => file.toLowerCase().endsWith('.json'));
     expect(files.length).toBeGreaterThan(0);
-    const data = (await Promise.all(files.map(file => Ras30Importer.import(path.join(dataDir, file), { deferConstraints: true })))).flat();
+    const data = (await Promise.all(files.map(file => Ras30Importer.import(path.join(dataDir, file), { deferConstraintChecks: true })))).flat();
     if (mode === 'update') {
         await commitImport(ontologies, [], 'replace');
         setActivePinia(createPinia());

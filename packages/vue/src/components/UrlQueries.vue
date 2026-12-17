@@ -167,7 +167,7 @@
                     }
 
                     const assets: IAsset[] = [];
-                    const results = await importFn(url, { deferConstraints: true, stageAssets: batch => assets.push(...batch) });
+                    const results = await importFn(url, { deferConstraintChecks: true, stageAssets: batch => assets.push(...batch) });
                     const { selectedCount, dependencyCount } = await commitImport(results, assets, mode);
                     const action = mode === 'update' ? 'updated' : 'imported';
                     this.successMessage = `Successfully ${action} ${selectedCount} package(s) from URL.${dependencyImportMessage(dependencyCount)}`;

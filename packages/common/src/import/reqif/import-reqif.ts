@@ -49,6 +49,7 @@ export class ReqifImporter {
      * transformed and instantiated separately (inner loop over ZIP entries).
      * 
      * @param source - File path (Node.js), URL, or File/Blob object (Browser)
+     * @param options - Use deferConstraintChecks only when the caller resolves imports and validates the complete graph - made for test cases
      * @returns array of IRsp, one per imported package (first item of each is APackage, rest are graph items)
      * 
      * @example
@@ -189,7 +190,7 @@ export class ReqifImporter {
         // await PLI.writeFile(JSON.stringify(xmlString,null,2), "from-ReqIF.xml");
 
         // Instantiate APackage from transformed XML
-        const aPackage = new APackage().setXML(xmlString, options?.deferConstraints ? { checkConstraints: [] } : undefined);
+        const aPackage = new APackage().setXML(xmlString, options?.deferConstraintChecks ? { checkConstraints: [] } : undefined);
 
         return { ...aPackage.status(), response: aPackage.getItems(), responseType: 'json' };
     }

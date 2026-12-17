@@ -404,6 +404,7 @@ test.describe('Graph page (Mermaid rendering in a real browser)', () => {
         await openGraphPage(page);
 
         // A type with many instances, selected below its specialized type:
+        await outlineItem(page, 'cas:Entity').click();
         await outlineItem(page, 'SpecIF:ModelElement').click();
         await outlineItem(page, 'FMC:Actor').click();
         await expect(caption(page)).toContainText('Actor (Entity)');

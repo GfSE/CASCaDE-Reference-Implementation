@@ -178,7 +178,7 @@
 
                 try {
                     const assets: IAsset[] = [];
-                    const options: ImportOptions = { deferConstraints: true, stageAssets: batch => assets.push(...batch) };
+                    const options: ImportOptions = { deferConstraintChecks: true, stageAssets: batch => assets.push(...batch) };
                     const results = await this.importAllFiles(options);
                     const { selectedCount, dependencyCount } = await commitImport(results, assets, mode);
                     const action = mode === 'update' ? 'updated' : 'imported';

@@ -19,152 +19,15 @@
 
 	<dcterms:title>Very Simple Model (FMC) with Requirements</dcterms:title>
 	<dcterms:modified>2026-09-30T10:23:15.010Z</dcterms:modified>
+    <cas:import>https://product-information-graph.org/semantic-infrastructure/2026-12-07/CASCaRA-Semantic-Infrastructure.cas.xml.zip</cas:import>
+	<cas:aProperty rdf:type="dcterms:contributor">
+		<value>mailto:oskar.dungern@gfse.org</value>
+	</cas:aProperty>
+	<cas:aProperty rdf:type="dcterms:license">
+		<value>https://creativecommons.org/licenses/by-sa/4.0/</value>
+	</cas:aProperty>
 
 	<graph>
-	<cas:Entity id="cas:Organizer" rdf:type="owl:Class">
-		<cas:specializes>cas:Entity</cas:specializes>
-		<dcterms:title>Organizer</dcterms:title>
-		<skos:definition>A CASCaRA meta-model item for organizing model-elements. An example is a list of requirements or a diagram using a certain notation.</skos:definition>
-	</cas:Entity>
-	<cas:Entity id="cas:Package" rdf:type="owl:Class">
-		<cas:specializes>cas:Organizer</cas:specializes>
-		<dcterms:title>Package</dcterms:title>
-		<skos:definition>A subclass of cas:Organizer used for a partial graph selected for exchange or access permissions.</skos:definition>
-	</cas:Entity>
-	<cas:Entity id="cas:Root" rdf:type="owl:Class">
-		<cas:specializes>cas:Organizer</cas:specializes>
-		<dcterms:title>Root</dcterms:title>
-		<skos:definition>A subclass of cas:Organizer serving as a root for trees and tables.</skos:definition>
-		<cas:enumeratedTargetLink>
-			<idRef>cas:lists</idRef>
-		</cas:enumeratedTargetLink>
-	</cas:Entity>
-	<cas:Entity id="cas:Tree" rdf:type="owl:Class">
-		<cas:specializes>cas:Organizer</cas:specializes>
-		<dcterms:title>Tree</dcterms:title>
-		<skos:definition>A subclass of cas:Organizer for strictly hierarchical data structures referencing entities and relationships.</skos:definition>
-		<cas:enumeratedTargetLink>
-			<idRef>cas:lists</idRef>
-		</cas:enumeratedTargetLink>
-	</cas:Entity>
-	<cas:Entity id="cas:Outline" rdf:type="owl:Class">
-		<cas:specializes>cas:Tree</cas:specializes>
-		<dcterms:title>Outline</dcterms:title>
-		<skos:definition>A subclass of cas:Tree comprising all information items of a human-readable document. As usual, the outline is hierarchically organized.</skos:definition>
-	</cas:Entity>
-	<cas:Entity id="cas:Paragraph" rdf:type="owl:Class">
-		<cas:specializes>cas:Outline</cas:specializes>
-		<dcterms:title xml:lang="en">Paragraph</dcterms:title>
-		<dcterms:title xml:lang="de">Textabsatz</dcterms:title>
-		<dcterms:title xml:lang="fr">Paragraphe</dcterms:title>
-		<skos:definition xml:lang="en">&lt;p&gt;A 'Paragraph' is an unspecified information in a document at any level.&lt;/p&gt;</skos:definition>
-		<skos:definition xml:lang="de">&lt;p&gt;Ein 'Textabschnitt' in einem Dokument auf beliebiger Ebene.&lt;/p&gt;</skos:definition>
-		<dcterms:modified>2023-07-16T09:30:25.850Z</dcterms:modified>
-		<cas:enumeratedProperty>
-			<idRef>cas:Diagram</idRef>
-		</cas:enumeratedProperty>
-		<cas:enumeratedTargetLink>
-		</cas:enumeratedTargetLink>
-	</cas:Entity>
-	<cas:Entity id="cas:View" rdf:type="owl:Class">
-		<cas:specializes>cas:Organizer</cas:specializes>
-		<dcterms:title>View</dcterms:title>
-		<skos:definition>A PIG organizer class representing a diagram with certain model-elements for a given communication purpose.</skos:definition>
-		<dcterms:modified>2018-05-10T11:54:00+01:00</dcterms:modified>
-		<cas:icon>▣</cas:icon>
-		<cas:enumeratedProperty>
-			<idRef>cas:Diagram</idRef>
-			<idRef>cas:Category</idRef>
-		</cas:enumeratedProperty>
-		<cas:enumeratedTargetLink>
-			<idRef>cas:shows</idRef>
-			<idRef>cas:depicts</idRef>
-		</cas:enumeratedTargetLink>
-	</cas:Entity>
-	<cas:Entity id="cas:Table" rdf:type="owl:Class">
-		<cas:specializes>cas:Organizer</cas:specializes>
-		<dcterms:title>Table</dcterms:title>
-		<skos:definition>A subclass of cas:Organizer representing a table showing selected model elements.</skos:definition>
-		<cas:enumeratedTargetLink>
-			<idRef>cas:shows</idRef>
-		</cas:enumeratedTargetLink>
-	</cas:Entity>
-	<cas:Property id="cas:Diagram" rdf:type="owl:DatatypeProperty">
-		<cas:specializes>cas:Property</cas:specializes>
-		<dcterms:title>Diagram</dcterms:title>
-		<skos:definition>A diagram illustrating the resource or a link to a diagram.</skos:definition>
-		<xs:simpleType>
-			<xs:restriction base="xs:string"/>
-		</xs:simpleType>
-	</cas:Property>
-	<cas:Property id="cas:Category" rdf:type="owl:DatatypeProperty">
-		<cas:specializes>cas:Property</cas:specializes>
-		<dcterms:title>Category</dcterms:title>
-		<skos:definition>Specifies a category for an element (entity, relationship or organizer).</skos:definition>
-		<xs:simpleType>
-			<xs:restriction base="xs:string">
-				<xs:maxLength value="32"/>
-				<xs:minOccurs>0</xs:minOccurs>
-				<xs:maxOccurs>1</xs:maxOccurs>
-			</xs:restriction>
-		</xs:simpleType>
-	</cas:Property>
-	<cas:Property id="cas:Notation" rdf:type="owl:DatatypeProperty">
-		<cas:specializes>cas:Category</cas:specializes>
-		<dcterms:title>Notation</dcterms:title>
-		<skos:definition>A reference to a notation defining the syntax and semantics of a diagram.</skos:definition>
-		<xs:simpleType>
-			<xs:restriction base="xs:string">
-				<xs:minOccurs>0</xs:minOccurs>
-				<xs:maxOccurs>1</xs:maxOccurs>
-			</xs:restriction>
-		</xs:simpleType>
-	</cas:Property>
-	<cas:Link id="cas:linksSource" rdf:type="owl:ObjectProperty">
-		<cas:specializes>cas:Link</cas:specializes>
-		<dcterms:title>to source</dcterms:title>
-		<skos:definition>Connects the source of a reified relationship.</skos:definition>
-		<cas:enumeratedEndpoint>
-			<idRef>cas:Entity</idRef>
-			<idRef>cas:Relationship</idRef>
-		</cas:enumeratedEndpoint>
-	</cas:Link>
-	<cas:Link id="cas:linksTarget" rdf:type="owl:ObjectProperty">
-		<cas:specializes>cas:Link</cas:specializes>
-		<dcterms:title>to target</dcterms:title>
-		<skos:definition>Connects the target of a reified relationship or an organizer.</skos:definition>
-		<cas:enumeratedEndpoint>
-			<idRef>cas:Entity</idRef>
-			<idRef>cas:Relationship</idRef>
-		</cas:enumeratedEndpoint>
-	</cas:Link>
-	<cas:Link id="cas:lists" rdf:type="owl:ObjectProperty">
-		<cas:specializes>cas:linksTarget</cas:specializes>
-		<dcterms:title>lists</dcterms:title>
-		<skos:definition>Lists an entity, a relationship or a subordinated organizer.</skos:definition>
-		<cas:enumeratedEndpoint>
-			<idRef>cas:Entity</idRef>
-			<idRef>cas:Relationship</idRef>
-			<idRef>cas:Organizer</idRef>
-		</cas:enumeratedEndpoint>
-	</cas:Link>
-	<cas:Link id="cas:shows" rdf:type="owl:ObjectProperty">
-		<cas:specializes>cas:linksTarget</cas:specializes>
-		<dcterms:title>shows</dcterms:title>
-		<skos:definition>Shows an entity or a relationship.</skos:definition>
-		<cas:enumeratedEndpoint>
-			<idRef>cas:Entity</idRef>
-			<idRef>cas:Relationship</idRef>
-		</cas:enumeratedEndpoint>
-	</cas:Link>
-	<cas:Link id="cas:depicts" rdf:type="owl:ObjectProperty">
-		<cas:specializes>cas:linksTarget</cas:specializes>
-		<dcterms:title>depicts</dcterms:title>
-		<skos:definition>Depicts an entity; inverse of uml:ownedDiagram.</skos:definition>
-		<cas:enumeratedEndpoint>
-			<idRef>cas:Entity</idRef>
-		</cas:enumeratedEndpoint>
-	</cas:Link>
 	<cas:Enumeration id="SpecIF:Priority-Enumeration" rdf:type="owl:Class">
 		<dcterms:title xml:lang="en">Priority</dcterms:title>
 		<dcterms:title xml:lang="de">Priorität</dcterms:title>
@@ -472,7 +335,7 @@
 			<idRef>d:Req-2b9016e2872e78ecadc50feddc0013Ac</idRef>
 		</cas:aTargetLink>
 	</cas:aRelationship>
-	<cas:anEntity id="d:HierarchyRoot-ACP-Very-Simple-Model-FMC-with-Requirements" rdf:type="cas:Root">
+	<cas:anEntity id="d:HierarchyRoot-ACP-Very-Simple-Model-FMC-with-Requirements" rdf:type="cas:PackageRoot">
 		<dcterms:title>Hierarchy Root</dcterms:title>
 		<dcterms:description>... anchoring all hierarchies of this graph (package)</dcterms:description>
 		<dcterms:modified>2026-09-30T10:23:15.171Z</dcterms:modified>

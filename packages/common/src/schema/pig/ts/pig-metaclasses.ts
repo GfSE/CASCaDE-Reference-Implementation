@@ -1561,12 +1561,11 @@ export class APackage extends AnElement implements IAPackage {
 
         const instantiatedGraph: TPigItem[] = [];
         const errors: string[] = [];
-        const packageOptions = { ...options, referenceItems: [...(options?.referenceItems ?? []), ..._pkg.graph] };
 
         for (const item of _pkg.graph) {
             // LOG.debug(`APackage.set: instantiating item ${JSON.stringify(item, null, 2)}`);
             const existingInstance = item?.id ? existingItems.get(item.id) : undefined;
-            const result = this.createItem(item, { defaultModified: _pkg.modified, source: 'any', existingInstance, packageOptions });
+            const result = this.createItem(item, { defaultModified: _pkg.modified, source: 'any', existingInstance, packageOptions: options, parentGraph: _pkg.graph });
             if (result.response)
                 instantiatedGraph.push(result.response as TPigItem);
 
@@ -1644,8 +1643,9 @@ export class APackage extends AnElement implements IAPackage {
      * Proxies that cannot be resolved (e.g. a referenced item failed to load) are skipped.
      * @param pkg - Package data with a proxy-only 'graph' array
      * @param resolveItem - Returns the already-instantiated item for a given id, if any
+     * @param loadedItems - Loaded items available for reference and definition lookups
      */
-    setWithProxies(pkg: IAPackage, resolveItem: (id: TPigId) => TPigItem | undefined, referenceItems?: readonly TPigItem[]): this {
+    setWithProxies(pkg: IAPackage, resolveItem: (id: TPigId) => TPigItem | undefined, loadedItems?: readonly TPigItem[]): this {
         const _pkg = LIB.stripUndefinedAndNull(pkg) as IAPackage;
         _pkg.modified = normalizeDateTime(_pkg.modified) || new Date().toISOString();
 
@@ -1668,7 +1668,7 @@ export class APackage extends AnElement implements IAPackage {
         // so fall back to the resolver for items not found in this package's own graph:
         const pkgValidation = this.validate(
             { ..._pkg, graph: resolvedGraph.map(itm => (itm as any).get()) },
-            { referenceItems, resolveReferenceItem: resolveItem, resolveExternalItem: (id: TPigId) => resolveItem(id)?.itemType }
+            { loadedItems, resolveItem }
         );
 
         super.set(_pkg);
@@ -2174,7 +2174,14 @@ export class APackage extends AnElement implements IAPackage {
 
             // When transforming individual items, use setXML which internally calls xmlToJson and then set();
             // but here we already have JSON from xmlToJson, so call set() directly:
-            if (itm instanceof APackage) itm.set(item, options?.packageOptions);
+            if (itm instanceof APackage) {
+                // Nested packages can resolve references against the incoming parent graph.
+                const packageOptions = {
+                    ...options?.packageOptions,
+                    stagedItems: [...(options?.packageOptions?.stagedItems ?? []), ...(options?.parentGraph ?? [])]
+                };
+                itm.set(item, packageOptions);
+            }
             else (itm as any).set(item);
 
             // Check if instantiation was successful

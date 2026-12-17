@@ -1,5 +1,5 @@
 
-@prefix cas: <https://product-information-graph.org/semantic-infrastructure/2026-11-03/cas-jsonld#> .
+@prefix cas: <https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix mvf: <https://www.omg.org/spec/MVF/MultipleVocabularyFacility/> .
 @prefix mvf-trm: <https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/> .

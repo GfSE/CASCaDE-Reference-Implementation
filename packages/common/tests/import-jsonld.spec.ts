@@ -68,11 +68,10 @@ describe('import JSONLD - Dynamic Test Files', () => {
             // Import JSON-LD
             const rsp = (await JsonldImporter.import(ldFile))[0];
             if (!rsp.ok)
-                console.warn('import JSONLD', rsp.status, rsp.statusText);
+                console.warn(`import ${path.relative(testFilesDir, ldFile)} (${rsp.status}): ${rsp.statusText}`);
         
-
             // Basic validation
-            expect(rsp.status === 0 || rsp.status === 691).toBe(true); // some or all items have been processed
+            expect(rsp.status).toBe(0);
             expect(rsp.response).toBeDefined();
             processedCount++;
 
@@ -132,6 +131,12 @@ describe('Import JSON-LD - modified date defaulting', () => {
             'dcterms:modified': '2026-01-01T12:00:00Z',
             'dcterms:title': [{ '@value': 'Test Package for modified-date defaulting' }],
             '@graph': [
+                {
+                    '@id': 'cas:Package',
+                    '@type': 'owl:Class',
+                    'cas:itemType': { '@id': 'cas:Entity' },
+                    'dcterms:title': [{ '@value': 'Package' }]
+                },
                 {
                     '@id': 'o:Requirement',
                     '@type': 'owl:Class',

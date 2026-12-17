@@ -27,16 +27,6 @@ Major requirements (capabilities and characteristics) must be satisfied:
 - Comply with *web-technology* and avoid propriatory formats.
 - Extend the software using a documented, if possible standardized plug-in mechanism.
 
-## Package dependencies
-During imports in the Vue app, `cas:import` references are downloaded recursively and staged
-with the selected packages before graph constraints are checked. XML also accepts `owl:imports`.
-Dependency URLs must use HTTP or HTTPS and their paths must end in `.cas.jsonld`, `.cas.xml`,
-`.cas.jsonld.zip` or `.cas.xml.zip` (case-insensitive); query strings and fragments are allowed.
-ZIP entries must follow the corresponding `.cas.jsonld` or `.cas.xml` naming convention. Browser
-requests require CORS permission. A failed import, cycle, or unsupported URL fails the transaction
-without changing the stored graph. A transaction is limited to 100 dependency URLs and 32 levels.
-After a successful import, the dialog reports how many additional packages were loaded as dependencies.
-
 ## Package structure
 This repository is organized as an npm workspace with the following packages under `packages/`:
 - `packages/common` (`@cascara/common`): Platform-independent core logic shared by all apps, including

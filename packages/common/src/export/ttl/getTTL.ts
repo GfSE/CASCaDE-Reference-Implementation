@@ -53,6 +53,7 @@ import {
     AProperty, ATargetLink, ASourceLink,
     IAPackageProxy
 } from '../../schema/pig/ts/pig-metaclasses';
+import { owlTypeForItemType } from '../owl-type';
 
 /**
  * Proxies for the CASCaRA metamodel classes themselves (where itemType === id for the metamodel
@@ -93,14 +94,7 @@ export interface IOptionsTTL {
      * @ToDo: Consider to add shapes only if addHostedOntologies is true
      */
     addShapes?: boolean;
-    /** 
-     * Add explicit rdf:type triples also to subClasses and subProperties (default: false)
-     * - For Entity/Relationship classes: adds rdf:type owl:Class also to subClasses
-     * - For Property classes: adds rdf:type owl:DatatypeProperty to subProperties
-     * - For Link classes: adds rdf:type owl:ObjectProperty to subProperties
-     * These statements are redundant but can improve readability.
-     * Also, some tools may not infer them properly.
-     */
+    /** Add explicit rdf:type triples to subclasses and subproperties (default: false). */
     addExplicitTypeToAllClasses?: boolean;
     addItemTypes?: boolean;
     /**
@@ -134,7 +128,7 @@ export interface IOptionsTTL {
 
 /**
  * Generic Turtle export function that dispatches to the appropriate method based on itemType
- * @param item - Any PIG item (APackage, AnEntity, ARelationship, or metamodel classes)
+ * @param item - Any CAS metamodel item (APackage, AnEntity, ARelationship, or metamodel classes)
  * @param options - Turtle export options
  * @returns Turtle representation as string
  * 
@@ -183,7 +177,7 @@ export function getTTL(item: TPigItem, options?: IOptionsTTL): string {
 }
 
 /**
- * Static class containing Turtle export methods for all PIG types
+ * Static class containing Turtle export methods for all CAS types
  */
 class GetTTL {
 
@@ -969,32 +963,15 @@ class GetTTL {
         // For classes, just use the common metadata (no instanceOf)
         let ttl = '';
 
-        let owlClassification: string;
-        let rdfSpecialization: string;
-        switch (itm.itemType) {
-            case PigItemType.Entity:
-            case PigItemType.Relationship:
-            case PigItemType.Enumeration:
-                owlClassification = 'owl:Class';
-                rdfSpecialization = 'rdfs:subClassOf';
-                break;
-            case PigItemType.Property:
-                owlClassification = 'owl:DatatypeProperty';
-                rdfSpecialization = 'rdfs:subPropertyOf';
-                break;
-            case PigItemType.Link:
-                owlClassification = 'owl:ObjectProperty';
-                rdfSpecialization = 'rdfs:subPropertyOf';
-                break;
-            default:
-                throw Error(`xMetadataForClasses: ${itm.id} with itemType '${itm.itemType}' is not a CASCaRA type`);
-        }
+        const owlClassification = owlTypeForItemType(itm.itemType);
+        if (!owlClassification)
+            throw Error(`xMetadataForClasses: ${itm.id} with itemType '${itm.itemType}' is not a CASCaRA type`);
+        const rdfSpecialization = itm.itemType === PigItemType.Property || itm.itemType === PigItemType.Link
+            ? 'rdfs:subPropertyOf' : 'rdfs:subClassOf';
 
         // Item ID as subject
         const subjectId = this.formatTurtleId(itm.id);
         ttl += rdf.tab0(subjectId);
-        // OWL classification only if specializes is not defined or if addExplicitTypeToAllClasses is true
-        // in case of a context ontology, we want to add the OWL classification, as we are not sure how it is defined
         if (!itm.specializes || LIB.isContextId(itm.specializes) || options?.addExplicitTypeToAllClasses) {
             ttl += rdf.tab1('a', owlClassification, false); // is reference
         }

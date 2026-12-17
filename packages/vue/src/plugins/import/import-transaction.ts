@@ -17,9 +17,14 @@ import { resolvePackageImports } from '@/plugins/import/resolve-package-imports'
 
 export type ImportMode = 'replace' | 'update';
 
+export interface ImportValidationOptions {
+    /** Require instanceOf targets to resolve in the staged or loaded graph; do not allow unresolved foreign ontology references. */
+    requireLoadedTypes?: boolean;
+}
+
 export interface ImportSummary {
-    selectedCount: number;
-    dependencyCount: number;
+    selectedCount: number;  // number of selected import results, excluding dependencies
+    dependencyCount: number;  // number of additional results loaded via package imports
 }
 
 export function dependencyImportMessage(count: number): string {
@@ -41,28 +46,47 @@ function openDatabase(): Promise<IDBDatabase> {
 
 let importQueue: Promise<void> = Promise.resolve();
 
-/** Serialize imports so each transaction stages against the preceding committed graph. */
-export async function commitImport(results: IRsp<unknown>[], stagedAssets: IAsset[], mode: ImportMode): Promise<ImportSummary> {
+/**
+ * Serialize imports so each transaction stages against the preceding committed graph.
+ * The staged (incoming) graph contains items from the selected packages and their dependencies; each package
+ * is validated against it, using loaded (existing) items as a fallback. The effective graph contains the items
+ * selected for commit after applying the staged items to the loaded graph and choosing versions, with package
+ * graphs linked to those selected items. It is validated again because version selection can change the
+ * resulting graph.
+ *
+ * @param imports - Import results for selected packages; each successful response must contain
+ *                  an item array beginning with an APackage. Constraint checks must be deferred.
+ * @param stagedAssets - Assets extracted by the selected importers. The array is copied before
+ *                       assets from dependency imports are appended.
+ * @param mode - 'replace' discards existing items and assets; 'update' applies staged items and assets to loaded caches.
+ * @param options - Optional graph validation settings, applied to both validation passes.
+ * @returns Counts of selected import results and additional dependency results after a successful commit.
+ * @throws If import resolution, validation, cache loading or persistence fails. The caller must report
+ *         the error; the queue is released even on failure. Caches are updated only after persistence succeeds.
+ */
+export async function commitImport(imports: IRsp<unknown>[], stagedAssets: IAsset[], mode: ImportMode, options?: ImportValidationOptions): Promise<ImportSummary> {
     const previous = importQueue;
     let release!: () => void;
     importQueue = new Promise<void>(resolve => { release = resolve; });
     await previous;
     try {
-        return await commitStagedImport(results, stagedAssets, mode);
+        return await commitStagedImport(imports, stagedAssets, mode, options);
     } finally {
         release();
     }
 }
 
 /** Validate a detached effective graph and persist items and assets in one IndexedDB transaction. */
-async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset[], mode: ImportMode): Promise<ImportSummary> {
-    if (!results.length) throw new Error('No packages were imported.');
-    const failures = results.filter(result => !result.ok);
-    if (failures.length) throw new Error(failures.map(result => `${result.statusText} (${result.status})`).join('\n'));
+async function commitStagedImport(imports: IRsp<unknown>[], stagedAssets: IAsset[], mode: ImportMode, options?: ImportValidationOptions): Promise<ImportSummary> {
+    if (!imports.length) throw new Error('No packages were imported.');
+    const failure = imports.find(importResult => !importResult.ok);
+    if (failure) throw new Error(`${failure.statusText} (${failure.status})`);
 
-    const selectedCount = results.length;
+    const selectedCount = imports.length;
     stagedAssets = [...stagedAssets];
-    results = await resolvePackageImports(results, stagedAssets);
+    // The returned import results are in discovery order; dependencyOrder puts imported and nested packages first.
+    const dependencyOrder: APackage[] = [];
+    imports = await resolvePackageImports(imports, stagedAssets, dependencyOrder);
 
     const cache = ItemCache();
     const assetCache = AssetCache();
@@ -71,6 +95,7 @@ async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset
     if (mode === 'update' && (cache.loadError || assetCache.loadError)) {
         throw new Error(`Cannot update caches after storage load failed: ${cache.loadError || assetCache.loadError}`);
     }
+    // Flatten nested package graphs once, while detecting cycles along the current traversal path.
     const incoming: TPigItem[] = [];
     const active = new Set<TPigItem>();
     const visited = new Set<TPigItem>();
@@ -85,11 +110,18 @@ async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset
             active.delete(item);
         }
     };
-    for (const result of results) {
-        if (!Array.isArray(result.response) || !(result.response[0] instanceof APackage)) {
+    for (const importResult of imports) {
+        if (!Array.isArray(importResult.response) || !(importResult.response[0] instanceof APackage)) {
             throw new Error('Import did not return a package.');
         }
-        for (const item of result.response as TPigItem[]) collect(item);
+        for (const item of importResult.response as TPigItem[]) collect(item);
+    }
+
+    // Validate every imported package, even when a newer loaded version may be retained later.
+    // All staged items are visible; loaded items are only a fallback.
+    for (const pkg of dependencyOrder) {
+        const result = pkg.validate(pkg.get() as IAPackage, { ...options, stagedItems: incoming, loadedItems: existing });
+        if (!result.ok) throw new Error(`${pkg.id}: ${result.statusText} (${result.status})`);
     }
 
     // Choose versions without modifying live instances; package graphs are re-linked below.
@@ -115,6 +147,7 @@ async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset
     }
 
     const packages = Array.from(chosen.values()).filter(item => item.itemType === PigItemType.aPackage) as APackage[];
+    // IDs are compared by prefix, so a used prefix must not denote different namespaces across packages.
     const namespaces = new Map<string, string>();
     for (const pkg of packages) {
         const context = pkg.context;
@@ -132,6 +165,8 @@ async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset
             namespaces.set(prefix, uri);
         }
     }
+    // Build detached package copies first, then link their graphs to the selected canonical items.
+    // The second pass also resolves references to nested packages regardless of their ordering.
     for (const pkg of packages) {
         const data = pkg.get() as IAPackage;
         data.graph = pkg.graph.map(item => (records.get(item.id) ?? item).get()) as TPigItem[];
@@ -148,11 +183,12 @@ async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset
         });
     }
 
-    const referenceItems = Array.from(records.values());
-    for (const item of referenceItems) {
+    // Version selection can retain loaded items; ensure the graph actually committed is valid too.
+    const effectiveItems = Array.from(records.values());
+    for (const item of effectiveItems) {
         if (item.itemType !== PigItemType.aPackage) continue;
         const pkg = item as APackage;
-        const result = pkg.validate(pkg.get() as IAPackage, { referenceItems });
+        const result = pkg.validate(pkg.get() as IAPackage, { ...options, stagedItems: effectiveItems });
         if (!result.ok) throw new Error(`${pkg.id}: ${result.statusText} (${result.status})`);
     }
 
@@ -168,6 +204,7 @@ async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset
     }
     const finalAssets = Array.from(assets.values()).map(asset => ({ ...toRaw(asset), blob: toRaw(asset.blob) }));
     const finalItems = Array.from(records.values());
+    // Persist both stores in one transaction; publish to the live caches only after it completes.
     const db = await openDatabase();
     try {
         await new Promise<void>((resolve, reject) => {
@@ -196,5 +233,5 @@ async function commitStagedImport(results: IRsp<unknown>[], stagedAssets: IAsset
     assetCache.assets = finalAssets;
     assetCache.initialized = true;
     assetCache.loadError = null;
-    return { selectedCount, dependencyCount: results.length - selectedCount };
+    return { selectedCount, dependencyCount: imports.length - selectedCount };
 }

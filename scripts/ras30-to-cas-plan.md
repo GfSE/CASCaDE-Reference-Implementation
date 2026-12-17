@@ -48,7 +48,7 @@ and `cas:Link` meta-types referenced (not copied) by ras30.cas.jsonld
 - `tsx` was added as a devDependency to run the script directly.
 - Enum attributes are simplified and mapped without a dedicated cas:Enumeration class; if enumerations need to be reused later, the script must be extended.
 - The `@context` `cas:` namespace URI in ras30.cas.jsonld must stay aligned with the one used in CASCaRA-Semantic-Infrastructure.cas.jsonld 
-(`https://product-information-graph.org/semantic-infrastructure/2026-11-03/cas-jsonld#`), otherwise references to `cas:Package`, `cas:Entity`, 
+(`https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/`), otherwise references to `cas:Package`, `cas:Entity`, 
 `cas:Property` and `cas:Link` would not resolve to the same vocabulary.
 
 ## Steps

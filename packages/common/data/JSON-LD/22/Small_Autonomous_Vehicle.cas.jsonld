@@ -21,6 +21,118 @@
   "@id": "d:P-eee_1045467100313_135436_1",
   "@type": "cas:Package",
   "@graph": [
+	{
+	  "@id": "cas:Entity",
+	  "@type": "owl:Class",
+	  "cas:itemType": {
+		"@id": "cas:Entity"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Entity",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item used for entities (aka resources or artifacts); is abstract and the top-level type of all entity subtypes.",
+          "@language": "en"
+        }
+      ],
+      "cas:enumeratedProperty": [
+        {
+          "@id": "cas:Property"
+        }
+      ],
+      "cas:enumeratedTargetLink": [
+        {
+          "@id": "cas:linksTarget"
+        }
+      ]
+    },
+    {
+      "@id": "cas:Relationship",
+      "@type": "owl:Class",
+      "cas:itemType": {
+        "@id": "cas:Relationship"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Relationship",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item used for relationships; is abstract and the top-level type of all relationship subtypes.",
+          "@language": "en"
+        }
+      ],
+      "cas:enumeratedProperty": [
+        {
+          "@id": "cas:Property"
+        }
+      ],
+      "cas:enumeratedSourceLink": [
+        {
+          "@id": "cas:linksSource"
+        }
+      ],
+      "cas:enumeratedTargetLink": [
+        {
+          "@id": "cas:linksTarget"
+        }
+      ]
+    },
+    {
+      "@id": "cas:Property",
+      "@type": "owl:DatatypeProperty",
+      "cas:itemType": {
+        "@id": "cas:Property"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Property",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item used for properties; is abstract and the top-level type of all property subtypes.",
+          "@language": "en"
+        }
+      ],
+      "sh:datatype": {
+        "@id": "xs:anyType"
+      }
+    },
+    {
+      "@id": "cas:Link",
+      "@type": "owl:ObjectProperty",
+      "cas:itemType": {
+        "@id": "cas:Link"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Link",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item connecting a reified relationship with its source or target. Also connects an organizer to a model element",
+          "@language": "en"
+        }
+      ],
+      "cas:enumeratedEndpoint": [
+        {
+          "@id": "cas:Entity"
+        },
+        {
+          "@id": "cas:Relationship"
+        }
+      ]
+    },
     {
       "@id": "cas:Organizer",
       "@type": "owl:Class",
@@ -59,10 +171,18 @@
         {
           "@value": "A subclass of cas:Organizer used for a partial graph selected for exchange or access permissions."
         }
+      ],
+      "cas:enumeratedProperty": [
+        {
+          "@id": "dcterms:contributor"
+        },
+        {
+          "@id": "dcterms:license"
+        }
       ]
     },
     {
-      "@id": "cas:Root",
+      "@id": "cas:PackageRoot",
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
@@ -72,7 +192,7 @@
       },
       "dcterms:title": [
         {
-          "@value": "Root"
+          "@value": "Package Root"
         }
       ],
       "skos:definition": [
@@ -132,7 +252,7 @@
       ]
     },
     {
-      "@id": "cas:Table",
+      "@id": "cas:View",
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
@@ -142,17 +262,33 @@
       },
       "dcterms:title": [
         {
-          "@value": "Table"
+          "@value": "View",
+          "@language": "en"
         }
       ],
       "skos:definition": [
         {
-          "@value": "A subclass of cas:Organizer representing a table showing selected model elements."
+          "@value": "A PIG organizer class representing a diagram with certain model-elements for a given communication purpose.",
+          "@language": "en"
+        }
+      ],
+      "cas:icon": {
+        "@value": "▣"
+      },
+      "cas:enumeratedProperty": [
+        {
+          "@id": "cas:Diagram"
+        },
+        {
+          "@id": "cas:Category"
         }
       ],
       "cas:enumeratedTargetLink": [
         {
           "@id": "cas:shows"
+        },
+        {
+          "@id": "cas:depicts"
         }
       ]
     },
@@ -662,11 +798,11 @@
         "@id": "cas:Entity"
       },
       "cas:specializes": {
-        "@id": "cas:Entity"
+        "@id": "cas:View"
       },
       "dcterms:title": [
         {
-          "@value": "pig:View"
+          "@value": "UML Diagram"
         }
       ],
       "skos:definition": [
@@ -1131,12 +1267,6 @@
         },
         {
           "@id": "SpecIF:ModelElement"
-        },
-        {
-          "@id": "o:RC-SpecifView"
-        },
-        {
-          "@id": "o:RC-PigView"
         },
         {
           "@id": "o:RC-UmlDiagram"
@@ -5506,7 +5636,7 @@
     },
     {
       "@id": "d:HierarchyRoot-P-eee_1045467100313_135436_1",
-      "@type": "cas:Root",
+      "@type": "cas:PackageRoot",
       "cas:itemType": {
         "@id": "cas:anEntity"
       },
@@ -6099,5 +6229,15 @@
       "@language": "en"
     }
   ],
-  "dcterms:modified": "2026-05-14T08:04:07.985Z"
+  "dcterms:modified": "2026-05-14T08:04:07.985Z",
+  "dcterms:contributor": [
+    {
+      "@value": "mailto:oskar.dungern@gfse.org"
+    }
+  ],
+  "dcterms:license": [
+    {
+      "@value": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ]
 }

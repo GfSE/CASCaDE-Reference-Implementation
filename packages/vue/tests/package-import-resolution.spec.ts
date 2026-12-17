@@ -2,11 +2,15 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { IDBFactory } from 'fake-indexeddb';
 import { strToU8, zipSync } from 'fflate';
+import * as fs from 'fs';
+import * as path from 'path';
 import { APackage } from '../../common/src/schema/pig/ts/pig-metaclasses';
+import { FmiImporter } from '../../common/src/import/fmi/import-fmi';
 import { JsonldImporter } from '../../common/src/import/jsonld/import-jsonld';
+import { ReqifImporter } from '../../common/src/import/reqif/import-reqif';
 import { XmlImporter } from '../../common/src/import/xml/import-xml';
 import { ItemCache } from '../src/stores/item-cache';
-import { AssetCache } from '../src/stores/asset-cache';
+import { AssetCache, IAsset } from '../src/stores/asset-cache';
 import { commitImport } from '../src/plugins/import/import-transaction';
 import { resolvePackageImports } from '../src/plugins/import/resolve-package-imports';
 
@@ -37,6 +41,73 @@ beforeEach(() => {
     AssetCache().initialized = true;
 });
 afterEach(() => jest.restoreAllMocks());
+
+const common = path.resolve(__dirname, '../../common');
+const fmiDir = path.join(common, 'data', 'FMI');
+const infrastructureUrl = 'https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA-Semantic-Infrastructure.cas.jsonld';
+const fmiModels = [...fs.readdirSync(fmiDir).filter(file => file.endsWith('.fmu')), 'plant_Euler_0_001.modelDescription.xml'];
+
+test.each(fmiModels)('validates FMI model %s after loading semantic infrastructure', async model => {
+    const infrastructure = fs.readFileSync(path.join(common, 'ontology', 'Semantic-Infrastructure', 'CASCaRA-Semantic-Infrastructure.cas.jsonld'));
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async input => {
+        if (String(input) !== infrastructureUrl) throw new Error(`Unexpected request ${String(input)}`);
+        return new Response(infrastructure);
+    });
+    const assets: IAsset[] = [];
+    const results = await FmiImporter.import(path.join(fmiDir, model), { deferConstraintChecks: true, stageAssets: batch => assets.push(...batch) });
+    expect(results).toHaveLength(1);
+    expect(results[0].status).toBe(0);
+    if (!Array.isArray(results[0].response) || !(results[0].response[0] instanceof APackage)) throw new Error('Expected FMI package');
+    const pkg = results[0].response[0];
+    expect(pkg.import).toEqual([infrastructureUrl]);
+    expect(pkg.context).toEqual(expect.arrayContaining([{ tag: 'cas:', uri: JSON.parse(infrastructure.toString())['@context'].cas }]));
+    await expect(commitImport(results, assets, 'replace')).resolves.toEqual({ selectedCount: 1, dependencyCount: 1 });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA-Semantic-Infrastructure']));
+    setActivePinia(createPinia());
+    await ItemCache().loadFromStorage();
+    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA-Semantic-Infrastructure']));
+}, 30000);
+
+test('does not commit an FMI package if its dependency cannot be loaded', async () => {
+    const results = await FmiImporter.import(path.join(fmiDir, 'plant_Euler_0_001.modelDescription.xml'), { deferConstraintChecks: true });
+    expect(results[0].status).toBe(0);
+    jest.spyOn(global, 'fetch').mockResolvedValue(new Response('missing', { status: 404, statusText: 'Not Found' }));
+    await expect(commitImport(results, [], 'replace')).rejects.toThrow(/Not Found/);
+    expect(ItemCache().items).toHaveLength(0);
+});
+
+const reqifDir = path.join(common, 'data', 'ReqIF');
+const reqifFiles = fs.readdirSync(reqifDir).filter(file => file.endsWith('.reqif'));
+
+test.each(reqifFiles)('validates ReqIF document %s after loading semantic infrastructure', async file => {
+    const infrastructure = fs.readFileSync(path.join(common, 'ontology', 'Semantic-Infrastructure', 'CASCaRA-Semantic-Infrastructure.cas.jsonld'));
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async input => {
+        if (String(input) !== infrastructureUrl) throw new Error(`Unexpected request ${String(input)}`);
+        return new Response(infrastructure);
+    });
+    const results = await ReqifImporter.import(path.join(reqifDir, file), { deferConstraintChecks: true });
+    expect(results).toHaveLength(1);
+    expect(results[0].status).toBe(0);
+    if (!Array.isArray(results[0].response) || !(results[0].response[0] instanceof APackage)) throw new Error('Expected ReqIF package');
+    const pkg = results[0].response[0];
+    expect(pkg.import).toEqual([infrastructureUrl]);
+    expect(pkg.context).toEqual(expect.arrayContaining([{ tag: 'cas:', uri: JSON.parse(infrastructure.toString())['@context'].cas }]));
+    await expect(commitImport(results, [], 'replace')).resolves.toEqual({ selectedCount: 1, dependencyCount: 1 });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA-Semantic-Infrastructure']));
+    setActivePinia(createPinia());
+    await ItemCache().loadFromStorage();
+    expect(ItemCache().packages.map(item => item.id)).toEqual(expect.arrayContaining([pkg.id, 'cas:CASCaRA-Semantic-Infrastructure']));
+}, 30000);
+
+test('does not commit a ReqIF package if its dependency cannot be loaded', async () => {
+    const results = await ReqifImporter.import(path.join(reqifDir, 'Related-Terms.reqif'), { deferConstraintChecks: true });
+    expect(results[0].status).toBe(0);
+    jest.spyOn(global, 'fetch').mockResolvedValue(new Response('missing', { status: 404, statusText: 'Not Found' }));
+    await expect(commitImport(results, [], 'replace')).rejects.toThrow(/Not Found/);
+    expect(ItemCache().items).toHaveLength(0);
+});
 
 test('loads recursive XML and zipped JSON-LD dependencies once before validation and persists them and assets', async () => {
     const archive = zipSync({ 'base.cas.jsonld': strToU8(JSON.stringify(baseDoc)), 'image.png': new Uint8Array([1, 2, 3]) });
@@ -91,6 +162,21 @@ test('rejects cyclic imports with the dependency chain', async () => {
     jest.spyOn(global, 'fetch').mockResolvedValue(new Response(archive));
     await expect(commitImport([root([zipUrl])], [], 'replace')).rejects.toThrow(/Cyclic package import/);
     expect(ItemCache().items).toHaveLength(0);
+});
+
+test('validates dependencies before their importing packages and stops at the first error', async () => {
+    const invalidBase = { ...baseDoc, '@graph': [packageClass, { ...rootClass, 'cas:specializes': { '@id': 'o:MissingBase' } }] };
+    const invalidTypes = typesXml.replace('cas:Entity</cas:specializes>', 'o:MissingTypes</cas:specializes>');
+    jest.spyOn(global, 'fetch').mockImplementation(async input => {
+        if (String(input) === xmlUrl) return new Response(invalidTypes);
+        if (String(input) === zipUrl) return new Response(zipSync({ 'base.cas.jsonld': strToU8(JSON.stringify(invalidBase)) }));
+        throw new Error(`Unexpected request ${String(input)}`);
+    });
+    const previousItems = ItemCache().items;
+    const previousAssets = AssetCache().assets;
+    await expect(commitImport([root([xmlUrl])], [], 'replace')).rejects.toThrow(/d:base.*o:MissingBase/);
+    expect(ItemCache().items).toBe(previousItems);
+    expect(AssetCache().assets).toBe(previousAssets);
 });
 
 test('rejects unsupported schemes and file formats', async () => {

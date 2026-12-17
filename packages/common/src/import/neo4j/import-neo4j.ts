@@ -425,7 +425,7 @@ export class Neo4jImporter {
         const aPackage =
             new APackage().set(
                 packageData as any,
-                importOptions?.deferConstraints ? { checkConstraints: [] } : undefined
+                importOptions?.deferConstraintChecks ? { checkConstraints: [] } : undefined
             );
 
 

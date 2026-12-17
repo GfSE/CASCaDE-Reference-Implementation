@@ -18,6 +18,25 @@
   "@id": "d:ACP-Very-Simple-Model-FMC-with-Requirements",
   "@type": "cas:Package",
   "@graph": [
+	{
+		"@id": "cas:Entity",
+		"@type": "owl:Class",
+		"cas:itemType": {
+			"@id": "cas:Entity"
+		},
+		"dcterms:title": [
+			{
+				"@value": "Entity",
+				"@language": "en"
+			}
+		],
+		"skos:definition": [
+			{
+				"@value": "A CASCaRA meta-model item used for entities (aka resources or artifacts)."
+			}
+		],
+		"cas:enumeratedProperty": []
+	},
     {
       "@id": "cas:Organizer",
       "@type": "owl:Class",
@@ -59,7 +78,7 @@
       ]
     },
     {
-      "@id": "cas:Root",
+      "@id": "cas:PackageRoot",
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
@@ -69,7 +88,7 @@
       },
       "dcterms:title": [
         {
-          "@value": "Root"
+          "@value": "Package Root"
         }
       ],
       "skos:definition": [
@@ -210,27 +229,85 @@
       ]
     },
     {
-      "@id": "cas:Table",
+      "@id": "cas:Relationship",
       "@type": "owl:Class",
       "cas:itemType": {
-        "@id": "cas:Entity"
-      },
-      "cas:specializes": {
-        "@id": "cas:Organizer"
+        "@id": "cas:Relationship"
       },
       "dcterms:title": [
         {
-          "@value": "Table"
+          "@value": "Relationship",
+          "@language": "en"
         }
       ],
       "skos:definition": [
         {
-          "@value": "A subclass of cas:Organizer representing a table showing selected model elements."
+          "@value": "A CASCaRA meta-model item used for relationships; is abstract and the top-level type of all relationship subtypes.",
+          "@language": "en"
+        }
+      ],
+      "cas:enumeratedProperty": [
+        {
+          "@id": "cas:Property"
+        }
+      ],
+      "cas:enumeratedSourceLink": [
+        {
+          "@id": "cas:linksSource"
         }
       ],
       "cas:enumeratedTargetLink": [
         {
-          "@id": "cas:shows"
+          "@id": "cas:linksTarget"
+        }
+      ]
+    },
+    {
+      "@id": "cas:Property",
+      "@type": "owl:DatatypeProperty",
+      "cas:itemType": {
+        "@id": "cas:Property"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Property",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item used for properties; is abstract and the top-level type of all property subtypes.",
+          "@language": "en"
+        }
+      ],
+      "sh:datatype": {
+        "@id": "xs:anyType"
+      }
+    },
+    {
+      "@id": "cas:Link",
+      "@type": "owl:ObjectProperty",
+      "cas:itemType": {
+        "@id": "cas:Link"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Link",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item connecting a reified relationship with its source or target. Also connects an organizer to a model element",
+          "@language": "en"
+        }
+      ],
+      "cas:enumeratedEndpoint": [
+        {
+          "@id": "cas:Entity"
+        },
+        {
+          "@id": "cas:Relationship"
         }
       ]
     },
@@ -448,6 +525,28 @@
         }
       ]
     },
+    {
+      "@id": "cas:Enumeration",
+      "@type": "owl:Class",
+      "cas:itemType": {
+        "@id": "cas:Enumeration"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Enumeration",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item used for enumerations; is the top-level type of optional enumeration subtypes.",
+          "@language": "en"
+        }
+      ],
+	  "sh:datatype": {
+		"@id": "xs:anyType"
+	  }
+	},
     {
       "@id": "SpecIF:Priority-Enumeration",
       "@type": "owl:Class",
@@ -1372,7 +1471,7 @@
     },
     {
       "@id": "d:HierarchyRoot-ACP-Very-Simple-Model-FMC-with-Requirements",
-      "@type": "cas:Root",
+      "@type": "cas:PackageRoot",
       "cas:itemType": {
         "@id": "cas:anEntity"
       },

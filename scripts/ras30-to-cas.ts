@@ -38,6 +38,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
+import { DEF } from '../packages/common/src/lib/definitions';
 
 // ---------------------------------------------------------------------------
 // Source model: RAS 3.0 UML classes, attributes and compositions
@@ -334,7 +335,7 @@ export function transformRas30TypesToCascara(classes: IUmlClass[] = RAS30_CLASSE
         '@context': {
             // 'cas' namespace must match the one used by CASCaRA-Semantic-Infrastructure.cas.jsonld,
             // since cas:Package, cas:Entity, cas:Property and cas:Link are referenced from there (not copied).
-            'cas': 'https://product-information-graph.org/semantic-infrastructure/2026-11-03/cas-jsonld#',
+            'cas': DEF.casPath,
             'ras30': 'https://product-information-graph.org/examples/ras30#',
             'dcterms': 'http://purl.org/dc/terms/',
             'skos': 'http://www.w3.org/2004/02/skos/core#',

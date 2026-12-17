@@ -30,6 +30,7 @@ function findReqifFiles(dir: string, fileList: string[] = []): string[] {
     return fileList;
 }
 
+// Graph constraints are checked after dependency resolution by the import transaction.
 describe('ReqIF Import', () => {
 
     // Automatically discover all *.xml files in tests/data/ReqIF and subdirectories
@@ -127,7 +128,7 @@ describe('ReqIF Import', () => {
         reqifFiles.forEach(testFile => {
             it(`should successfully import ${testFile}`, async () => {
 
-                const result = (await ReqifImporter.import(testFile))[0];
+                const result = (await ReqifImporter.import(testFile, { deferConstraintChecks: true }))[0];
                 if (!result.ok)
                     logResponse(`import ReqIF for ${testFile}`, result);
 
@@ -159,7 +160,7 @@ describe('ReqIF Import', () => {
                 return;
             }
 
-            const result = (await ReqifImporter.import(testFile))[0];
+            const result = (await ReqifImporter.import(testFile, { deferConstraintChecks: true }))[0];
             if (!result.ok)
                 logResponse(`import ReqIF for ${testFile}`, result);
 
@@ -172,10 +173,14 @@ describe('ReqIF Import', () => {
             expect(items[0]).toBeTruthy();
             expect(items[0].itemType).toBe(PigItemType.aPackage);
 
-            // Should have a certain number of graph items
-            expect(items.length).toBe(19);
-            expect(items[2].itemType).toBe(PigItemType.Entity);
-            expect(items[6].itemType).toBe(PigItemType.Property);
+            // The common CAS classes now come from the imported infrastructure package.
+            expect(items.length).toBe(15);
+            expect(items.filter(item => item.itemType === PigItemType.Property)).toHaveLength(5);
+            expect(items.filter(item => item.itemType === PigItemType.Entity)).toHaveLength(2);
+            expect(items.filter(item => item.itemType === PigItemType.Link)).toHaveLength(2);
+            expect(items.filter(item => item.itemType === PigItemType.Relationship)).toHaveLength(1);
+            expect(items.filter(item => item.itemType === PigItemType.anEntity)).toHaveLength(3);
+            expect(items.filter(item => item.itemType === PigItemType.aRelationship)).toHaveLength(1);
             console.log(`Package structure validated: ${items.length - 1} graph items`);
         });
 
@@ -186,7 +191,7 @@ describe('ReqIF Import', () => {
                 return;
             }   
 
-            const result = (await ReqifImporter.import(testFile))[0];
+            const result = (await ReqifImporter.import(testFile, { deferConstraintChecks: true }))[0];
             if (!result.ok)
                 logResponse(`import ReqIF for ${testFile}`, result);
 
@@ -209,7 +214,7 @@ describe('ReqIF Import', () => {
                 return;
             }   
 
-            const result = (await ReqifImporter.import(testFile))[0];
+            const result = (await ReqifImporter.import(testFile, { deferConstraintChecks: true }))[0];
             if (!result.ok)
                 logResponse(`import ReqIF for ${testFile}`, result);
 
@@ -233,7 +238,7 @@ describe('ReqIF Import', () => {
             }   
 
             const startTime = Date.now();
-            const result = (await ReqifImporter.import(testFile))[0];
+            const result = (await ReqifImporter.import(testFile, { deferConstraintChecks: true }))[0];
             const duration = Date.now() - startTime;
             if (!result.ok)
                 logResponse(`import ReqIF for ${testFile}`, result);
@@ -254,7 +259,7 @@ describe('ReqIF Import', () => {
 
                 for (const testFile of reqifFiles.slice(0, 3)) { // Test first 3 files
 
-                    const result = (await ReqifImporter.import(testFile))[0];
+                    const result = (await ReqifImporter.import(testFile, { deferConstraintChecks: true }))[0];
                     expect(result.status).toBe(0);
                 }
 

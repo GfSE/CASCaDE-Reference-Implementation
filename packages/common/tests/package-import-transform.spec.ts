@@ -52,8 +52,8 @@ test('importers preserve dependencies without fetching them', async () => {
     try {
         const ldBlob = new Blob([JSON.stringify({ ...jsonld, 'cas:import': [{ '@id': one }] })]);
         const xmlBlob = new Blob([xml(`<owl:imports rdf:resource="${one}"/><cas:import>${two}</cas:import>`)]);
-        const [ldResult] = await JsonldImporter.import(ldBlob, { deferConstraints: true });
-        const [xmlResult] = await XmlImporter.import(xmlBlob, { deferConstraints: true });
+        const [ldResult] = await JsonldImporter.import(ldBlob, { deferConstraintChecks: true });
+        const [xmlResult] = await XmlImporter.import(xmlBlob, { deferConstraintChecks: true });
         expect(ldResult.ok).toBe(true);
         expect(xmlResult.ok).toBe(true);
         expect(((ldResult.response as TPigItem[])[0] as APackage).import).toEqual([one]);

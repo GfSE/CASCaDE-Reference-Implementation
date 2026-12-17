@@ -183,7 +183,7 @@ class PigSchemaFactory {
                 creator: { type: 'string' }
             },
             additionalProperties: false,
-            required: ['id', 'instanceOf', 'itemType', 'title', 'datatype'], // change info is optional for classes; enumeratedValue may be omitted for upper levels in the generalization hierarchy.
+            required: ['id', 'itemType', 'title', 'datatype'], // change info is optional for classes; enumeratedValue may be omitted for upper levels in the generalization hierarchy.
             $defs: this.getDefs()
         };
     }
@@ -237,7 +237,7 @@ class PigSchemaFactory {
                 creator: { type: 'string' }
             },
             additionalProperties: false,
-            required: ['id', 'instanceOf', 'itemType', 'title', 'datatype'], // change info is optional for classes
+            required: ['id', 'itemType', 'title', 'datatype'], // change info is optional for classes
             $defs: this.getDefs()
         };
     }
@@ -285,7 +285,7 @@ class PigSchemaFactory {
                 creator: { type: 'string' }
             },
             additionalProperties: false,
-            required: ['id', 'instanceOf', 'itemType', 'title', 'enumeratedEndpoint'], // change info is optional for classes
+            required: ['id', 'itemType', 'title', 'enumeratedEndpoint'], // change info is optional for classes
             $defs: this.getDefs()
         };
     }
@@ -349,7 +349,7 @@ class PigSchemaFactory {
                 creator: { type: 'string' }
             },
             additionalProperties: false,
-            required: ['id', 'instanceOf', 'itemType', 'title'], // change info is optional for classes
+            required: ['id', 'itemType', 'title'], // change info is optional for classes
             $defs: this.getDefs()
         };
     }
@@ -420,7 +420,7 @@ class PigSchemaFactory {
                 creator: { type: 'string' }
             },
             additionalProperties: false,
-            required: ['id', 'instanceOf', 'itemType', 'title'], // change info is optional for classes
+            required: ['id', 'itemType', 'title'], // change info is optional for classes
             $defs: this.getDefs()
         };
     }
@@ -519,7 +519,7 @@ class PigSchemaFactory {
                     }
                 },
                 id: { $ref: '#/$defs/idString' },
-                instanceOf: { $ref: '#/$defs/idString' }, // the referenced class must be cas:Package or a subtype thereof (checked at the constraint level, not restricted to a fixed enum, to allow subtypes)
+                instanceOf: { $ref: '#/$defs/idString' }, // must resolve to an Entity in the loaded or staged graph
                 itemType: {
                     type: 'string',
                     enum: [`${DEF.pfxNsMeta}aPackage`],

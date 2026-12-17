@@ -1,0 +1,56 @@
+@prefix : <https://example.org> .
+@prefix owl: <http://w3.org> .
+@prefix rdf: <http://w3.org> .
+@prefix rdfs: <http://w3.org> .
+@prefix xsd: <http://w3.org> .
+@prefix mvf: <https://omg.org> .
+
+<https://example.org> rdf:type owl:Ontology ;
+    owl:imports <https://omg.org> .
+
+#################################################################
+# 1. Container: Dictionary und Vokabulare
+#################################################################
+
+:MeinFachDictionary rdf:type owl:NamedIndividual ,
+                             mvf:Dictionary ;
+    mvf:hasName "Fachwörterbuch Vertrieb"@de .
+
+:Vocab_DE rdf:type owl:NamedIndividual ,
+                   mvf:Vocabulary ;
+    mvf:isVocabularyOf :MeinFachDictionary ;
+    mvf:hasLanguage "de" ;
+    mvf:hasName "Deutsches Standardvokabular"@de .
+
+:Vocab_EN rdf:type owl:NamedIndividual ,
+                   mvf:Vocabulary ;
+    mvf:isVocabularyOf :MeinFachDictionary ;
+    mvf:hasLanguage "en" ;
+    mvf:hasName "English Standard Vocabulary"@en .
+
+#################################################################
+# 2. Abstraktes Konzept (MVFEntry)
+#################################################################
+
+:C001 rdf:type owl:NamedIndividual ,
+               mvf:MVFEntry ;
+    mvf:isMemberOf :MeinFachDictionary ;
+    mvf:hasDescription "Natürliche oder juristische Person als Vertragspartner" .
+
+#################################################################
+# 3. Konkrete Benennungen (VocabularyEntry)
+#################################################################
+
+:Term_DE_C001 rdf:type owl:NamedIndividual ,
+                       mvf:VocabularyEntry ;
+    mvf:hasMVFEntry :C001 ;
+    mvf:isMemberOf :Vocab_DE ;
+    mvf:hasName "Kunde" ;
+    mvf:hasDefinition "Person oder Organisation, die Produkte erwirbt." .
+
+:Term_EN_C001 rdf:type owl:NamedIndividual ,
+                       mvf:VocabularyEntry ;
+    mvf:hasMVFEntry :C001 ;
+    mvf:isMemberOf :Vocab_EN ;
+    mvf:hasName "Customer" ;
+    mvf:hasDefinition "Person or organization that purchases products." .

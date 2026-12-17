@@ -110,7 +110,7 @@ export class JsonldImporter {
         // LOG.debug('JsonldImporter.import: JSON-LD document validation succeeded', validationResult);
 
         // Cross-package constraints are checked after all staged packages are available.
-        const aPackage = new APackage().setJSONLD(doc, options?.deferConstraints ? { checkConstraints: [] } : undefined);
+        const aPackage = new APackage().setJSONLD(doc, options?.deferConstraintChecks ? { checkConstraints: [] } : undefined);
 
         return { ...aPackage.status(), response: aPackage.getItems(), responseType: 'json' };
 

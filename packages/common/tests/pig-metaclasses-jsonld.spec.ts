@@ -834,6 +834,31 @@ describe('PIG Metaclasses JSON-LD Import', () => {
                 ],
                 [`${DEF.pfxNsDcmi}modified`]: '2026-05-14T08:07:52.031Z',
                 '@graph': [
+                    // Entity class: cas:Package
+                    {
+                        "@id": "cas:Package",
+                        "@type": "owl:Class",
+                        "cas:itemType": {
+                            "@id": "cas:Entity"
+                        },
+                    /* omitted for brevity
+                        "cas:specializes": {
+                            "@id": "cas:Entity"
+                        }, */
+                        "dcterms:title": [
+                            {
+                                "@value": "Package",
+                                "@language": "en"
+                            }
+                        ],
+                        "skos:definition": [
+                            {
+                                "@value": "A CASCaRA meta-model item used for packages comprising entities, relationships and potentially nested packages, both classes and instances."
+                            }
+                        ],
+                        "cas:enumeratedProperty": [
+                        ]
+                    },
                     // Entity class: FMC:Actor
                     {
                         '@id': 'FMC:Actor',
@@ -996,7 +1021,7 @@ describe('PIG Metaclasses JSON-LD Import', () => {
                 console.error(`Package Import Failed: ${JSON.stringify(pkgStatus, null, 2)}\n`);
 
             expect(pkgStatus.ok).toBe(true);
-            expect(pkg.graph.length).toBe(9);
+            expect(pkg.graph.length).toBe(10);
 
             // Export the package back to JSON-LD
             const outData = getJSONLD(pkg) as any;
@@ -1010,7 +1035,7 @@ describe('PIG Metaclasses JSON-LD Import', () => {
             expect(outData).toBeDefined();
             expect(outData['@id']).toBe('d:test-package');
             expect(outData['@graph']).toBeDefined();
-            expect(outData['@graph'].length).toBe(9);
+            expect(outData['@graph'].length).toBe(10);
 
             // Compare the exported JSON-LD with the original input for exact equality
             expect(outData).toEqual(jsonldInput);

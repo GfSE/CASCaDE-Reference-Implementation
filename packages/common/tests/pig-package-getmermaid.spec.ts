@@ -158,14 +158,14 @@ describe('getMermaid() with the package "Alice works for ACME"', () => {
         const graph = getMermaidGraph(itemById(cache, 'd:Alice'), 2, { items: cache, lang: 'en' });
 
         expect(nodeIds(graph)).toEqual([
-            'cas:Organization', 'cas:Person', 'cas:Root', 'd:ACME', 'd:Alice', 'd:Root_Alice_worksFor_ACME', 'schema:Person'
+            'cas:Organization', 'cas:PackageRoot', 'cas:Person', 'd:ACME', 'd:Alice', 'd:Root_Alice_worksFor_ACME', 'schema:Person'
         ]);
         expect(edgeTexts(graph.edges)).toEqual([
             'cas:Person -specializes:specializes-> schema:Person',
             'd:ACME -instanceOf:instanceOf-> cas:Organization',
             'd:Alice -instanceOf:instanceOf-> cas:Person',
             'd:Alice -relationship:works for-> d:ACME',
-            'd:Root_Alice_worksFor_ACME -instanceOf:instanceOf-> cas:Root',
+            'd:Root_Alice_worksFor_ACME -instanceOf:instanceOf-> cas:PackageRoot',
             'd:Root_Alice_worksFor_ACME -link:lists-> d:ACME',
             'd:Root_Alice_worksFor_ACME -link:lists-> d:Alice'
         ]);
@@ -190,7 +190,7 @@ describe('getMermaid() with the package "Alice works for ACME"', () => {
 
         // 'cas:Organization' is three steps away, by the relationship as well as by its class:
         expect(nodeIds(graph)).toEqual([
-            'cas:Person', 'cas:Root', 'cas:WorksFor', 'd:ACME', 'd:Alice', 'd:Alice_worksFor_ACME', 'd:Root_Alice_worksFor_ACME', 'schema:Person'
+            'cas:PackageRoot', 'cas:Person', 'cas:WorksFor', 'd:ACME', 'd:Alice', 'd:Alice_worksFor_ACME', 'd:Root_Alice_worksFor_ACME', 'schema:Person'
         ]);
         expect(edgeTexts(graph.edges)).toEqual([
             'cas:Person -specializes:specializes-> schema:Person',
@@ -199,7 +199,7 @@ describe('getMermaid() with the package "Alice works for ACME"', () => {
             'd:Alice_worksFor_ACME -instanceOf:instanceOf-> cas:WorksFor',
             'd:Alice_worksFor_ACME -link:employee-> d:Alice',
             'd:Alice_worksFor_ACME -link:employer-> d:ACME',
-            'd:Root_Alice_worksFor_ACME -instanceOf:instanceOf-> cas:Root',
+            'd:Root_Alice_worksFor_ACME -instanceOf:instanceOf-> cas:PackageRoot',
             'd:Root_Alice_worksFor_ACME -link:lists-> d:ACME',
             'd:Root_Alice_worksFor_ACME -link:lists-> d:Alice'
         ]);
@@ -237,8 +237,8 @@ describe('getMermaid() with the package "Alice works for ACME"', () => {
         for (const n of graph.nodes.filter(n => n.resolved)) {
             expect(entities.has(n.itemType as string)).toBe(true);
         }
-        // the package 'cas:Root' is reached within the radius, but no relationship is shown as node:
-        expect(nodeIds(graph)).toContain('cas:Root');
+        // the package 'cas:PackageRoot' is reached within the radius, but no relationship is shown as node:
+        expect(nodeIds(graph)).toContain('cas:PackageRoot');
         expect(nodeIds(graph)).not.toContain('cas:Relationship');
         const expanded = getMermaidGraph(itemById(cache, 'd:Alice'), 2, { items: cache, lang: 'en', expanded: true });
         expect(node(expanded, 'cas:WorksFor')).toMatchObject({ resolved: true, category: 'type', shape: 'hexagon' });

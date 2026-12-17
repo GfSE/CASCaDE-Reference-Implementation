@@ -1,6 +1,6 @@
 {
   "@context": {
-    "cas": "https://www.omg.org/spec/CASCaRA/metamodel/",
+    "cas": "https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/",
     "dcterms": "http://purl.org/dc/terms/",
     "mvf": "https://www.omg.org/spec/MVF/MultipleVocabularyFacility/",
     "mvf-trm": "https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/",
@@ -527,7 +527,7 @@
         "@id": "cas:Entity"
       },
       "cas:specializes": {
-        "@id": "cas:Organizer"
+        "@id": "cas:Tree"
       },
       "dcterms:title": [
         {

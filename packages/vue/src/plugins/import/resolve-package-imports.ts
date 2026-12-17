@@ -1,5 +1,5 @@
 /*!
- * Resolve package dependencies for transactional imports.
+ * Resolve nested package dependencies for transactional imports.
  * Copyright 2026 GfSE (https://gfse.org)
  * License and terms of use: Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
@@ -12,9 +12,23 @@ import { IAsset } from '@/stores/asset-cache';
 const MAX_IMPORTS = 100;
 const MAX_DEPTH = 32;
 
-/** Download each dependency once and stage its packages and assets without committing them. */
-export async function resolvePackageImports(results: IRsp<unknown>[], assets: IAsset[]): Promise<IRsp<unknown>[]> {
-    const resolved = [...results];
+/**
+ * Recursively resolve imports in selected and nested packages without committing them.
+ * Dependencies are downloaded once per normalized URL; graph constraint checks are deferred
+ * until the caller can validate the staged packages against one another and the loaded graph.
+ *
+ * @param imports - Input import results, each containing an array of items beginning with an APackage.
+ *                  This array is not modified.
+ * @param assets - In/out staging array; assets extracted from dependency archives are appended.
+ * @param dependencyOrder - Optional in/out array; visited packages are appended after their imported
+ *                          dependencies and nested packages, for dependency-first validation.
+ * @returns A new array containing the input results followed by downloaded dependency results in
+ *          discovery order. Use dependencyOrder, not the return order, for validation.
+ * @throws If an import is invalid, cyclic, exceeds the limits, or cannot be loaded. The staging
+ *         arrays may already have been modified; callers must discard them on failure.
+ */
+export async function resolvePackageImports(imports: IRsp<unknown>[], assets: IAsset[], dependencyOrder: APackage[] = []): Promise<IRsp<unknown>[]> {
+    const resolved = [...imports];
     const completed = new Set<string>();
     const active = new Set<string>();
     const packagesSeen = new Set<APackage>();
@@ -26,6 +40,8 @@ export async function resolvePackageImports(results: IRsp<unknown>[], assets: IA
         for (const child of pkg.graph) {
             if (child.itemType === PigItemType.aPackage) await visitPackage(child as APackage, depth);
         }
+        // sequence of dependencyOrder ensures imported and nested packages are checked before their parent.
+        dependencyOrder.push(pkg);
     }
 
     async function visitUri(uri: string, parent: string, depth: number): Promise<void> {
@@ -51,16 +67,16 @@ export async function resolvePackageImports(results: IRsp<unknown>[], assets: IA
 
         active.add(key);
         try {
-            const options = { deferConstraints: true, stageAssets: (batch: IAsset[]) => assets.push(...batch) };
+            const options = { deferConstraintChecks: true, stageAssets: (batch: IAsset[]) => assets.push(...batch) };
             const dependencies = isJson ? await JsonldImporter.import(key, options) : await XmlImporter.import(key, options);
             if (!dependencies.length) throw new Error('No packages found.');
-            for (const result of dependencies) {
-                if (!result.ok) throw new Error(`${result.statusText} (${result.status})`);
-                if (!Array.isArray(result.response) || !(result.response[0] instanceof APackage)) {
+            for (const importResult of dependencies) {
+                if (!importResult.ok) throw new Error(`${importResult.statusText} (${importResult.status})`);
+                if (!Array.isArray(importResult.response) || !(importResult.response[0] instanceof APackage)) {
                     throw new Error('Import did not return a package.');
                 }
-                resolved.push(result);
-                for (const item of result.response as TPigItem[]) {
+                resolved.push(importResult);
+                for (const item of importResult.response as TPigItem[]) {
                     if (item.itemType === PigItemType.aPackage) await visitPackage(item as APackage, depth + 1);
                 }
             }
@@ -73,9 +89,9 @@ export async function resolvePackageImports(results: IRsp<unknown>[], assets: IA
         }
     }
 
-    for (const result of results) {
-        if (!Array.isArray(result.response) || !(result.response[0] instanceof APackage)) throw new Error('Import did not return a package.');
-        for (const item of result.response as TPigItem[]) {
+    for (const importResult of imports) {
+        if (!Array.isArray(importResult.response) || !(importResult.response[0] instanceof APackage)) throw new Error('Import did not return a package.');
+        for (const item of importResult.response as TPigItem[]) {
             if (item.itemType === PigItemType.aPackage) await visitPackage(item as APackage, 0);
         }
     }

@@ -36,6 +36,7 @@ function findXmlFiles(dir: string, fileList: string[] = []): string[] {
     return fileList;
 }
 
+// These tests cover parsing and item validation; graph constraints require resolved dependencies.
 describe('Import XML (file system)', () => {
     // Automatically discover all *.xml files in tests/data/XML and subdirectories
     const testFilesDir = path.resolve(__dirname, '../data/XML');
@@ -61,7 +62,7 @@ describe('Import XML (file system)', () => {
 
         it(`Import ${testName} and instantiates CASCaRA Metamodel classes`, async () => {
             // import and test
-            const rsp = (await XmlImporter.import(testFile))[0];
+            const rsp = (await XmlImporter.import(testFile, { deferConstraintChecks: true }))[0];
             if (!rsp.ok)
                 console.warn(`import XML ${testName}:`, rsp.status, rsp.statusText);
 
@@ -201,7 +202,7 @@ describe('Import XML - ID normalization', () => {
             </${DEF.pfxNsMeta}aPackage>`;
 
         // Import the package
-        const pkg = new APackage().setXML(xmlInput);
+        const pkg = new APackage().setXML(xmlInput, { checkConstraints: [] });
 
         // Check import status
         const status = pkg.status();
@@ -346,7 +347,7 @@ describe('Import XML - variant type attributes', () => {
             </${DEF.pfxNsMeta}aPackage>`;
 
         // Import the package
-        const pkg = new APackage().setXML(xmlInput);
+        const pkg = new APackage().setXML(xmlInput, { checkConstraints: [] });
 
         // Check import status
         const status = pkg.status();
@@ -412,7 +413,7 @@ describe('Import XML - modified date defaulting', () => {
                 </graph>
             </${DEF.pfxNsMeta}aPackage>`;
 
-        const pkg = new APackage().setXML(xmlInput);
+        const pkg = new APackage().setXML(xmlInput, { checkConstraints: [] });
         const status = pkg.status();
         if (!status.ok) {
             console.error('Import failed:', status.statusText);

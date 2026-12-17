@@ -30,6 +30,7 @@
 
 import { PLI } from '../../lib/platform-independence';
 import { IRsp, Msg } from '../../lib/messages';
+import { DEF } from '../../lib/definitions';
 import { APackage } from '../../schema/pig/ts/pig-metaclasses';
 import { ImportOptions } from '../import-options';
 
@@ -306,7 +307,7 @@ export class Ras30Importer {
             return [Msg.create(660, filename || 'RAS 3.0', errorMessage)];
         }
 
-        const aPackage = new APackage().setJSONLD(doc, options?.deferConstraints ? { checkConstraints: [] } : undefined);
+        const aPackage = new APackage().setJSONLD(doc, options?.deferConstraintChecks ? { checkConstraints: [] } : undefined);
         return [{ ...aPackage.status(), response: aPackage.getItems(), responseType: 'json' }];
     }
 
@@ -344,7 +345,7 @@ export class Ras30Importer {
 
         return {
             '@context': {
-                'cas': 'https://product-information-graph.org/semantic-infrastructure/2026-11-03/cas-jsonld#',
+                'cas': DEF.casPath,
                 'ras30': 'https://product-information-graph.org/examples/ras30#',
                 'dcterms': 'http://purl.org/dc/terms/'
             },

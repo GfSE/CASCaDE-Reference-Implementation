@@ -12,8 +12,9 @@
  *  - a raw modelDescription.xml (.xml).
  *
  * The model description is transformed with the FMI-to-CAS stylesheet into a
- * self-contained CAS package that embeds both a small 'fmi:' ontology layer and
- * the instance data extracted from the model.
+ * CAS package containing an 'fmi:' ontology layer and the model's instance data.
+ * The package imports the CASCaRA semantic infrastructure; callers staging imports
+ * must resolve that dependency before checking graph constraints.
  *
  * Authors: rakshit.mittal@uantwerpen.be
  */
@@ -39,6 +40,7 @@ export class FmiImporter {
      * entries, each is transformed and instantiated separately (inner loop).
      *
      * @param source - File path (Node.js), URL, or File/Blob object (Browser)
+     * @param options - Use deferConstraintChecks only when the caller resolves imports and validates the complete graph - made for test cases
      * @returns array of IRsp, one per imported package (first item of each is APackage, rest are graph items)
      *
      * @example
@@ -143,7 +145,7 @@ export class FmiImporter {
         }
 
         // Instantiate APackage from transformed XML
-        const aPackage = new APackage().setXML(xmlString, options?.deferConstraints ? { checkConstraints: [] } : undefined);
+        const aPackage = new APackage().setXML(xmlString, options?.deferConstraintChecks ? { checkConstraints: [] } : undefined);
 
         // Write to file (platform-independent)
         // await PLI.writeFile(JSON.stringify(aPackage,null,2), "from-FMI.json");

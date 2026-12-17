@@ -38,6 +38,7 @@ import { DEF } from '../../lib/definitions';
 import { JsonObject, JsonValue, JsonArray } from '../../lib/helpers';
 import { LOG } from '../../lib/messages';
 import { MVF } from '../../lib/mvf';
+import { owlTypeForItemType } from '../owl-type';
 import {
     TPigId, TPigItem, PigItem, PigItemType, /*PigItemTypeValue, */
     AnEntity, APackage, ARelationship,
@@ -509,6 +510,8 @@ class GetJSONLD {
         // options?: IOptionsJSONLD
     ): JsonObject {
         const jld = MVF.renameJsonTags(itm.get() as unknown as JsonObject, MVF.toJSONLD, { mutate: false }) as JsonObject;
+        const owlType = owlTypeForItemType(itm.itemType);
+        if (owlType) jld['@type'] = owlType;
         return this.makeIdObjects(jld) as JsonObject;
     }
 }

@@ -5,27 +5,48 @@
  */
 
 import { DEF } from '../src/lib/definitions';
+import { JsonObject } from '../src/lib/helpers';
 import { APackage } from '../src/schema/pig/ts/pig-metaclasses';
 import { ConstraintCheckType } from '../src/schema/pig/ts/pig-package-constraints';
 
+function basePackage(id: string, graph: JsonObject[] = []) {
+    return {
+        '@context': {
+            [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
+            'owl:': 'http://www.w3.org/2002/07/owl#',
+            dcterms: 'http://purl.org/dc/terms/',
+            sh: 'http://www.w3.org/ns/shacl#',
+            'xs:': 'http://www.w3.org/2001/XMLSchema#',
+            o: 'https://example.org/ontology/',
+            d: 'https://example.org/data/'
+        },
+        '@id': id,
+        '@type': `${DEF.pfxNsMeta}Package`,
+        [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
+        [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
+        '@graph': [{
+            '@id': `${DEF.pfxNsMeta}Package`,
+            '@type': 'owl:Class',
+            [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}Entity` },
+            [`${DEF.pfxNsDcmi}title`]: [{ '@value': 'Package', '@language': 'en' }],
+            [`${DEF.pfxNsMeta}enumeratedProperty`]: []
+        }, ...graph]
+    };
+}
+
 describe('PIG Package Constraint Validation', () => {
+    test('creates independent base packages', () => {
+        const first = basePackage('d:first');
+        const second = basePackage('d:second');
+        first['@graph'][0]['@id'] = 'o:Changed';
+        first['@context'].o = 'https://example.org/changed/';
+        expect(second['@graph'][0]['@id']).toBe(`${DEF.pfxNsMeta}Package`);
+        expect(second['@context'].o).toBe('https://example.org/ontology/');
+    });
+
     describe('Positive Tests - Valid Packages', () => {
         test('should validate minimal valid package', () => {
-            const validPackageJsonLd = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-001',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const validPackageJsonLd = basePackage('d:test-001', [
                     {
                         "@id": `${DEF.pfxNsMeta}Property`,
                         '@type': "owl:DatatypeProperty",
@@ -145,8 +166,7 @@ describe('PIG Package Constraint Validation', () => {
                             { '@value': 'Another Requirement', '@language': 'en' }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage().setJSONLD(validPackageJsonLd);  // all constraint checks
             if (!pkg.status().ok)
@@ -154,25 +174,11 @@ describe('PIG Package Constraint Validation', () => {
             expect(pkg.status().ok).toBe(true);
 
             const items = pkg.getItems();
-            expect(items.length).toBe(9);
+            expect(items.length).toBe(10);
         });
 
         test('should validate package with relationship containing source and target links', () => {
-            const packageWithRelationship = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-002',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithRelationship = basePackage('d:test-002', [
                     {
                         "@id": `${DEF.pfxNsMeta}Property`,
                         '@type': "owl:DatatypeProperty",
@@ -344,8 +350,7 @@ describe('PIG Package Constraint Validation', () => {
                             }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage().setJSONLD(packageWithRelationship);
             if (!pkg.status().ok)
@@ -353,27 +358,13 @@ describe('PIG Package Constraint Validation', () => {
             expect(pkg.status().ok).toBe(true);
 
             const items = pkg.getItems();
-            expect(items.length).toBe(13);
+            expect(items.length).toBe(14);
         });
     });
 
     describe('Negative Tests - Duplicate IDs', () => {
         test('should reject package with items having duplicate IDs', () => {
-            const packageWithDuplicateIds = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-duplicate-id',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithDuplicateIds = basePackage('d:test-duplicate-id', [
                     {
                         '@id': 'o:Property_Status',
                         '@type': "owl:DatatypeProperty",
@@ -402,11 +393,10 @@ describe('PIG Package Constraint Validation', () => {
                             { '@value': 'Another Entity', '@language': 'en' }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
-            pkg.setJSONLD(packageWithDuplicateIds,[ConstraintCheckType.UniqueIds]);
+            pkg.setJSONLD(packageWithDuplicateIds, { checkConstraints: [ConstraintCheckType.UniqueIds] });
 
             // check the attribute values upon creation:
          /*   if (!pkg.status().ok)
@@ -428,21 +418,7 @@ describe('PIG Package Constraint Validation', () => {
         });
 
         test('should reject package with an item missing ID', () => {
-            const packageWithMissingId = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-missing-id',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithMissingId = basePackage('d:test-missing-id', [
                     {
                         '@id': 'o:Property_Status',
                         '@type': "owl:DatatypeProperty",
@@ -461,8 +437,7 @@ describe('PIG Package Constraint Validation', () => {
                             { '@value': 'Entity Without ID', '@language': 'en' }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
             pkg.setJSONLD(packageWithMissingId);
@@ -477,21 +452,7 @@ describe('PIG Package Constraint Validation', () => {
 
     describe('Negative Tests - Invalid aProperty References', () => {
         test('should reject aProperty referencing non-existent class', () => {
-            const packageWithInvalidPropertyRef = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-invalid-prop',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithInvalidPropertyRef = basePackage('d:test-invalid-prop', [
                     {
                         '@id': 'o:Entity_Requirement',
                         '@type': "owl:Class",
@@ -517,8 +478,7 @@ describe('PIG Package Constraint Validation', () => {
                             }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
             pkg.setJSONLD(packageWithInvalidPropertyRef);
@@ -544,21 +504,7 @@ describe('PIG Package Constraint Validation', () => {
         });
 
         test('should reject aProperty referencing wrong type (Link instead of Property)', () => {
-            const packageWithWrongTypeRef = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-wrong-type',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithWrongTypeRef = basePackage('d:test-wrong-type', [
                     {
                         '@id': 'o:Link_RefersTo', // This is a Link, not a Property!
                         '@type': "owl:ObjectProperty",
@@ -596,8 +542,7 @@ describe('PIG Package Constraint Validation', () => {
                             }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
             pkg.setJSONLD(packageWithWrongTypeRef);
@@ -627,21 +572,7 @@ describe('PIG Package Constraint Validation', () => {
 
     describe('Negative Tests - Invalid aLink References', () => {
         test('should reject aTargetLink referencing non-existent class', () => {
-            const packageWithInvalidLinkRef = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-invalid-link',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithInvalidLinkRef = basePackage('d:test-invalid-link', [
                     {
                         '@id': `${DEF.pfxNsMeta}Entity`,
                         '@type': 'owl:Class',
@@ -694,8 +625,7 @@ describe('PIG Package Constraint Validation', () => {
                             { '@value': 'Target Requirement', '@language': 'en' }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
             pkg.setJSONLD(packageWithInvalidLinkRef);
@@ -721,21 +651,7 @@ describe('PIG Package Constraint Validation', () => {
         });
 
         test('should reject aSourceLink referencing wrong type (Property instead of Link)', () => {
-            const packageWithWrongLinkType = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-wrong-link-type',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithWrongLinkType = basePackage('d:test-wrong-link-type', [
                     {
                         '@id': 'o:Property_Rationale',
                         '@type': "owl:DatatypeProperty",
@@ -829,8 +745,7 @@ describe('PIG Package Constraint Validation', () => {
                             }
                         ]
                     }
-                ]
-            };
+                ]);
  
             const pkg = new APackage();
             pkg.setJSONLD(packageWithWrongLinkType);
@@ -857,21 +772,7 @@ describe('PIG Package Constraint Validation', () => {
     });
     describe('Negative Tests - Invalid Entity and Relationship instanceOf References', () => {
         test('should reject anEntity with missing instanceOf reference', () => {
-            const packageWithMissingEntityClass = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-missing-entity-class',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithMissingEntityClass = basePackage('d:test-missing-entity-class', [
                     {
                         '@id': 'o:Entity_Requirement',
                         '@type': "owl:Class",
@@ -891,8 +792,7 @@ describe('PIG Package Constraint Validation', () => {
                             { '@value': 'Entity without class', '@language': 'en' }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
             pkg.setJSONLD(packageWithMissingEntityClass);
@@ -902,21 +802,7 @@ describe('PIG Package Constraint Validation', () => {
         });
 
         test('should reject anEntity with instanceOf pointing to non-existent Entity', () => {
-            const packageWithInvalidEntityClass = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-invalid-entity-class',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithInvalidEntityClass = basePackage('d:test-invalid-entity-class', [
                     {
                         '@id': 'o:Entity_Requirement',
                         '@type': "owl:Class",
@@ -936,8 +822,7 @@ describe('PIG Package Constraint Validation', () => {
                             { '@value': 'Entity with invalid class', '@language': 'en' }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
             pkg.setJSONLD(packageWithInvalidEntityClass);
@@ -952,21 +837,7 @@ describe('PIG Package Constraint Validation', () => {
         });
 
         test('should reject anEntity with instanceOf pointing to wrong type (Property instead of Entity)', () => {
-            const packageWithWrongEntityClassType = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-wrong-entity-class-type',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithWrongEntityClassType = basePackage('d:test-wrong-entity-class-type', [
                     {
                         '@id': 'o:Property_Status',
                         '@type': "owl:DataTypeProperty",
@@ -987,8 +858,7 @@ describe('PIG Package Constraint Validation', () => {
                             { '@value': 'Entity with Property as class', '@language': 'en' }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
             pkg.setJSONLD(packageWithWrongEntityClassType);
@@ -1003,21 +873,7 @@ describe('PIG Package Constraint Validation', () => {
         });
 
         test('should reject aRelationship with missing instanceOf reference', () => {
-            const packageWithMissingRelClass = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-missing-rel-class',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithMissingRelClass = basePackage('d:test-missing-rel-class', [
                     {
                         '@id': 'o:Link_Source',
                         '@type': "owl:ObjectProperty",
@@ -1080,8 +936,7 @@ describe('PIG Package Constraint Validation', () => {
                             }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
             pkg.setJSONLD(packageWithMissingRelClass);
@@ -1091,21 +946,7 @@ describe('PIG Package Constraint Validation', () => {
         });
 
         test('should reject aRelationship with instanceOf pointing to wrong type (Link instead of Relationship)', () => {
-            const packageWithWrongRelClassType = {
-                '@context': {
-                    [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                    'dcterms': 'http://purl.org/dc/terms/',
-                    'sh': 'http://www.w3.org/ns/shacl#',
-                    'owl:': 'http://www.w3.org/2002/07/owl#',
-                    'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                    'o': 'https://example.org/ontology/',
-                    'd': 'https://example.org/data/'
-                },
-                '@id': 'd:test-wrong-rel-class-type',
-                '@type': `${DEF.pfxNsMeta}Package`,
-                [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                '@graph': [
+            const packageWithWrongRelClassType = basePackage('d:test-wrong-rel-class-type', [
                     {
                         '@id': 'o:Link_Source',
                         '@type': "owl:ObjectProperty",
@@ -1168,8 +1009,7 @@ describe('PIG Package Constraint Validation', () => {
                             }
                         ]
                     }
-                ]
-            };
+                ]);
 
             const pkg = new APackage();
             pkg.setJSONLD(packageWithWrongRelClassType);
@@ -1189,21 +1029,7 @@ describe('PIG Package Constraint Validation', () => {
 
         describe('enumeratedProperty', () => {
             test('POSITIVE: undefined enumeratedProperty allows any property', () => {
-                const packageData = {
-                    '@context': {
-                        [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                        'dcterms': 'http://purl.org/dc/terms/',
-                        'sh': 'http://www.w3.org/ns/shacl#',
-                        'owl:': 'http://www.w3.org/2002/07/owl#',
-                        'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                        'o': 'https://example.org/ontology/',
-                        'd': 'https://example.org/data/'
-                    },
-                    '@id': 'd:test-enumerated-undefined',
-                    '@type': `${DEF.pfxNsMeta}Package`,
-                    [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                    [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                    '@graph': [
+                const packageData = basePackage('d:test-enumerated-undefined', [
                         {
                             '@id': 'o:Property_Status',
                             '@type': "owl:DatatypeProperty",
@@ -1232,29 +1058,14 @@ describe('PIG Package Constraint Validation', () => {
                                 }
                             ]
                         }
-                    ]
-                };
+                    ]);
 
                 const pkg = new APackage().setJSONLD(packageData);
                 expect(pkg.status().ok).toBe(true);
             });
 
             test('NEGATIVE: empty [] enumeratedProperty rejects any property', () => {
-                const packageData = {
-                    '@context': {
-                        [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                        'dcterms': 'http://purl.org/dc/terms/',
-                        'sh': 'http://www.w3.org/ns/shacl#',
-                        'owl:': 'http://www.w3.org/2002/07/owl#',
-                        'xs:': 'http://www.w3.org/2001/XMLSchema#',
-                        'o': 'https://example.org/ontology/',
-                        'd': 'https://example.org/data/'
-                    },
-                    '@id': 'd:test-enumerated-empty',
-                    '@type': `${DEF.pfxNsMeta}Package`,
-                    [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                    [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                    '@graph': [
+                const packageData = basePackage('d:test-enumerated-empty', [
                         {
                             '@id': 'o:Property_Status',
                             '@type': "owl:DatatypeProperty",
@@ -1284,31 +1095,17 @@ describe('PIG Package Constraint Validation', () => {
                                 }
                             ]
                         }
-                    ]
-                };
+                    ]);
 
-                const pkg = new APackage().setJSONLD(packageData, { constraintChecks: [ConstraintCheckType.enumeratedProperties] });
+                const pkg = new APackage().setJSONLD(packageData, { checkConstraints: [ConstraintCheckType.enumeratedProperties] });
                 const st = pkg.status();
                 expect(st.ok).toBe(false);
-                // console.log('Status:', st);
                 expect(st.status).toBe(603);
-                expect(st.statusText).toContain('(676)'); // Link not in enumerated list of its class
+                expect(st.statusText).toContain('(676)'); // Property not in enumerated list of its class
             });
 
             test('POSITIVE: empty [] enumeratedProperty allows entity with no properties', () => {
-                const packageData = {
-                    '@context': {
-                        [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                        'owl:': 'http://www.w3.org/2002/07/owl#',
-                        'dcterms': 'http://purl.org/dc/terms/',
-                        'o': 'https://example.org/ontology/',
-                        'd': 'https://example.org/data/'
-                    },
-                    '@id': 'd:test-enumerated-empty-ok',
-                    '@type': `${DEF.pfxNsMeta}Package`,
-                    [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                    [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                    '@graph': [
+                const packageData = basePackage('d:test-enumerated-empty-ok', [
                         {
                             '@id': 'o:Entity_Requirement',
                             '@type': "owl:Class",
@@ -1325,8 +1122,7 @@ describe('PIG Package Constraint Validation', () => {
                             [`${DEF.pfxNsDcmi}title`]: [{ '@value': 'Test' }]
                             // ✅ No properties used, consistent with enumeratedProperty: []
                         }
-                    ]
-                };
+                    ]);
 
                 const pkg = new APackage().setJSONLD(packageData);
                 expect(pkg.status().ok).toBe(true);
@@ -1335,19 +1131,7 @@ describe('PIG Package Constraint Validation', () => {
 
         describe('enumeratedTargetLink', () => {
             test('POSITIVE: undefined enumeratedTargetLink allows any link', () => {
-                const packageData = {
-                    '@context': {
-                        [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                        'owl:': 'http://www.w3.org/2002/07/owl#',
-                        'dcterms': 'http://purl.org/dc/terms/',
-                        'o': 'https://example.org/ontology/',
-                        'd': 'https://example.org/data/'
-                    },
-                    '@id': 'd:test-link-undefined',
-                    '@type': `${DEF.pfxNsMeta}Package`,
-                    [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                    [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                    '@graph': [
+                const packageData = basePackage('d:test-link-undefined', [
                         {
                             '@id': 'o:Link_RefersTo',
                             '@type': "owl:ObjectProperty",
@@ -1385,27 +1169,14 @@ describe('PIG Package Constraint Validation', () => {
                                 }
                             ]
                         }
-                    ]
-                };
+                    ]);
 
                 const pkg = new APackage().setJSONLD(packageData);
                 expect(pkg.status().ok).toBe(true);
             });
 
             test('NEGATIVE: empty [] enumeratedTargetLink rejects any link', () => {
-                const packageData = {
-                    '@context': {
-                        [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                        'owl:': 'http://www.w3.org/2002/07/owl#',
-                        'dcterms': 'http://purl.org/dc/terms/',
-                        'o': 'https://example.org/ontology/',
-                        'd': 'https://example.org/data/'
-                    },
-                    '@id': 'd:test-link-empty',
-                    '@type': `${DEF.pfxNsMeta}Package`,
-                    [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                    [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                    '@graph': [
+                const packageData = basePackage('d:test-link-empty', [
                         {
                             '@id': 'o:Link_RefersTo',
                             '@type': "owl:ObjectProperty",
@@ -1444,31 +1215,17 @@ describe('PIG Package Constraint Validation', () => {
                                 }
                             ]
                         }
-                    ]
-                };
+                    ]);
 
-                const pkg = new APackage().setJSONLD(packageData, { constraintChecks: [ConstraintCheckType.enumeratedLinks] });
+                const pkg = new APackage().setJSONLD(packageData, { checkConstraints: [ConstraintCheckType.enumeratedLinks] });
                 const st = pkg.status();
                 expect(st.ok).toBe(false);
-                // console.log('Status:', st);
                 expect(st.status).toBe(603);
                 expect(st.statusText).toContain('(676)'); // Link not in enumerated list of its class
             });
 
             test('POSITIVE: empty [] enumeratedTargetLink allows entity with no links', () => {
-                const packageData = {
-                    '@context': {
-                        [DEF.pfxNsMeta.slice(0, -1)]: 'https://product-information-graph.gfse.org/',
-                        'owl:': 'http://www.w3.org/2002/07/owl#',
-                        'dcterms': 'http://purl.org/dc/terms/',
-                        'o': 'https://example.org/ontology/',
-                        'd': 'https://example.org/data/'
-                    },
-                    '@id': 'd:test-link-empty-ok',
-                    '@type': `${DEF.pfxNsMeta}Package`,
-                    [`${DEF.pfxNsMeta}itemType`]: { '@id': `${DEF.pfxNsMeta}aPackage` },
-                    [`${DEF.pfxNsDcmi}modified`]: '2025-01-16T10:00:00Z',
-                    '@graph': [
+                const packageData = basePackage('d:test-link-empty-ok', [
                         {
                             '@id': 'o:Entity_Requirement',
                             '@type': "owl:Class",
@@ -1485,8 +1242,7 @@ describe('PIG Package Constraint Validation', () => {
                             [`${DEF.pfxNsDcmi}title`]: [{ '@value': 'Test' }]
                             // ✅ No links used, consistent with enumeratedTargetLink: []
                         }
-                    ]
-                };
+                    ]);
 
                 const pkg = new APackage().setJSONLD(packageData);
                 expect(pkg.status().ok).toBe(true);

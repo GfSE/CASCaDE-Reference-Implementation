@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:cas="https://www.omg.org/spec/CASCaRA/metamodel/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:csc="http://omg.org/CASCaRA/cas/" xmlns:reqif="http://www.omg.org/spec/ReqIF/20110401/reqif.xsd" xmlns:sh="http://www.w3.org/ns/shacl#" xmlns:xs="http://www.w3.org/2001/XMLSchema#" xmlns:owl="http://www.w3.org/2002/07/owl#" xmlns:skos="http://www.w3.org/2004/02/skos/core#">
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:cas="https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:csc="http://omg.org/CASCaRA/cas/" xmlns:reqif="http://www.omg.org/spec/ReqIF/20110401/reqif.xsd" xmlns:sh="http://www.w3.org/ns/shacl#" xmlns:xs="http://www.w3.org/2001/XMLSchema#" xmlns:owl="http://www.w3.org/2002/07/owl#" xmlns:skos="http://www.w3.org/2004/02/skos/core#">
     <xsl:output method="xml" encoding="UTF-8" indent="yes" standalone="yes"/>
     <!-- Root template -->
     <xsl:template match="/">
@@ -48,7 +48,7 @@
                     <xsl:value-of select="$header/*[local-name()='CREATION-TIME']"/>
                 </xsl:if>
             </dcterms:modified>
-            <cas:import>https://product-information-graph.org/semantic-infrastructure/2026-12-07/CASCaRA-Semantic-Infrastructure.cas.jsonld.zip</cas:import>
+            <cas:import>https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA-Semantic-Infrastructure.cas.jsonld</cas:import>
             <graph>
                 <!-- Collect all ATTRIBUTE-DEFINITIONS from all OBJECT-TYPEs -->
                 <xsl:apply-templates select="//*[local-name()='SPEC-OBJECT-TYPE']/*[local-name()='SPEC-ATTRIBUTES']/*[starts-with(local-name(), 'ATTRIBUTE-DEFINITION-')]"/>

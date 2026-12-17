@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <cas:aPackage
-	xmlns:cas="https://product-information-graph.org/semantic-infrastructure/2026-11-03/cas-jsonld#"
+	xmlns:cas="https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/"
 	xmlns:dcterms="http://purl.org/dc/terms/"
 	xmlns:mvf="https://www.omg.org/spec/MVF/MultipleVocabularyFacility/"
 	xmlns:mvf-trm="https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/"
@@ -136,6 +136,11 @@
 			<idRef>dcterms:abstract</idRef>
 			<idRef>dcterms:contributor</idRef>
 			<idRef>dcterms:license</idRef>
+			<idRef>dcterms:created</idRef>
+			<idRef>owl:imports</idRef>
+			<idRef>owl:version</idRef>
+			<idRef>owl:priorVersion</idRef>
+			<idRef>owl:versionIRI</idRef>
 		</cas:enumeratedProperty>
 	</cas:Entity>
 	<cas:Entity id="cas:Manifest-RAS30" rdf:type="owl:Class">
@@ -186,7 +191,7 @@
 		</cas:enumeratedTargetLink>
 	</cas:Entity>
 	<cas:Entity id="cas:Outline" rdf:type="owl:Class">
-		<cas:specializes>cas:Organizer</cas:specializes>
+		<cas:specializes>cas:Tree</cas:specializes>
 		<dcterms:title xml:lang="en">Outline</dcterms:title>
 		<skos:definition xml:lang="en">A subtype of cas:Tree comprising all information items of a human-readable document. As usual, the outline is hierarchically organized.</skos:definition>
 		<cas:enumeratedProperty>

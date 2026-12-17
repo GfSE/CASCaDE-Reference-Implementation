@@ -127,7 +127,7 @@ describe('ItemCache store - update()', () => {
     it('should update an item in place when the incoming version is newer, and the package graph reflects the new data', async () => {
         const cache = ItemCache();
 
-        const pkg = new APackage().set(createTestPackage());
+        const pkg = new APackage().set(createTestPackage(), { checkConstraints: [] });
         if (!pkg.status().ok) console.error('status:', pkg.status());
         expect(pkg.status().ok).toBe(true);
 
@@ -176,7 +176,7 @@ describe('ItemCache store - update()', () => {
     it('should NOT update an item when the incoming version is older, neither at the top level nor in the package graph', async () => {
         const cache = ItemCache();
 
-        const pkg = new APackage().set(createTestPackage());
+        const pkg = new APackage().set(createTestPackage(), { checkConstraints: [] });
         if (!pkg.status().ok) console.error('status:', pkg.status());
         expect(pkg.status().ok).toBe(true);
 
@@ -224,7 +224,7 @@ describe('ItemCache store - update()', () => {
             'd:package-1',
             { id: 'd:shared-item', title: 'Shared Item v1', modified: '2025-01-01T00:00:00Z' },
             { id: 'd:pkg1-only-item', title: 'Package 1 Only Item', modified: '2025-01-01T00:00:00Z' }
-        ));
+        ), { checkConstraints: [] });
         if (!pkg1.status().ok) console.error('status pkg1:', pkg1.status());
         expect(pkg1.status().ok).toBe(true);
 
@@ -240,7 +240,7 @@ describe('ItemCache store - update()', () => {
             'd:package-2',
             { id: 'd:shared-item', title: 'Shared Item v2 (newer)', modified: '2025-06-01T00:00:00Z' },
             { id: 'd:pkg2-only-item', title: 'Package 2 Only Item', modified: '2025-01-01T00:00:00Z' }
-        ));
+        ), { checkConstraints: [] });
         if (!pkg2.status().ok) console.error('status pkg2:', pkg2.status());
         expect(pkg2.status().ok).toBe(true);
 
@@ -284,7 +284,7 @@ describe('ItemCache store - update()', () => {
             'd:package-1',
             { id: 'd:shared-item', title: 'Shared Item v2 (newer)', modified: '2025-06-01T00:00:00Z' },
             { id: 'd:pkg1-only-item', title: 'Package 1 Only Item', modified: '2025-01-01T00:00:00Z' }
-        ));
+        ), { checkConstraints: [] });
         if (!pkg1.status().ok) console.error('status pkg1:', pkg1.status());
         expect(pkg1.status().ok).toBe(true);
 
@@ -300,7 +300,7 @@ describe('ItemCache store - update()', () => {
             'd:package-2',
             { id: 'd:shared-item', title: 'Shared Item v1 (stale)', modified: '2025-01-01T00:00:00Z' },
             { id: 'd:pkg2-only-item', title: 'Package 2 Only Item', modified: '2025-01-01T00:00:00Z' }
-        ));
+        ), { checkConstraints: [] });
         if (!pkg2.status().ok) console.error('status pkg2:', pkg2.status());
         expect(pkg2.status().ok).toBe(true);
 

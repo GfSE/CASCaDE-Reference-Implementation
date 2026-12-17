@@ -14,176 +14,136 @@
   "@id": "d:Alice_works_for_ACME",
   "@type": "cas:Package",
   "@graph": [
-    {
-      "@id": "cas:Organizer",
-      "@type": "owl:Class",
-      "cas:itemType": {
-        "@id": "cas:Entity"
-      },
-      "cas:specializes": {
-        "@id": "cas:Entity"
-      },
-      "dcterms:title": [
-        {
-          "@value": "Organizer",
-          "@language": "en"
-        }
-      ],
-      "skos:definition": [
-        {
-          "@value": "An element organizing model elements. An example is a list of requirements or a diagram using a certain notation.",
-          "@language": "en"
-        }
-      ],
-      "cas:enumeratedProperty": [
-        {
-          "@id": "cas:Category"
-        }
-      ]
-    },
-    {
-      "@id": "cas:Package",
-      "@type": "owl:Class",
-      "cas:itemType": {
-        "@id": "cas:Entity"
-      },
-      "cas:specializes": {
-        "@id": "cas:Organizer"
-      },
-      "dcterms:title": [
-        {
-          "@value": "Package",
-          "@language": "en"
-        }
-      ],
-      "skos:definition": [
-        {
-          "@value": "A CASCaRA meta-model item used for packages comprising entities, relationships and potentially nested packages, both classes and instances."
-        }
-      ],
-      "cas:enumeratedProperty": [
-        {
-          "@id": "dcterms:contributor"
-        },
-        {
-          "@id": "dcterms:license"
-        }
-      ]
-    },
-    {
-      "@id": "cas:Root",
-      "@type": "owl:Class",
-      "cas:itemType": {
-        "@id": "cas:Entity"
-      },
-      "cas:specializes": {
-        "@id": "cas:Organizer"
-      },
-      "dcterms:title": [
-        {
-          "@value": "Package Root",
-          "@language": "en"
-        }
-      ],
-      "skos:definition": [
-        {
-          "@value": "A subclass of CASCaRA organizer serving as a root for trees and tables.",
-          "@language": "en"
-        }
-      ],
-      "cas:enumeratedTargetLink": [
-        {
-          "@id": "cas:lists"
-        }
-      ]
-    },
-    {
-      "@id": "cas:Outline",
-      "@type": "owl:Class",
-      "cas:itemType": {
-        "@id": "cas:Entity"
-      },
-      "cas:specializes": {
-        "@id": "cas:Organizer"
-      },
-      "dcterms:title": [
-        {
-          "@value": "Outline",
-          "@language": "en"
-        }
-      ],
-      "skos:definition": [
-        {
-          "@value": "A subclass of CASCaRA organizer comprising all information items of a human-readable document. As usual, the outline is hierarchically organized.",
-          "@language": "en"
-        }
-      ],
-      "cas:enumeratedProperty": [
-        {
-          "@id": "cas:Category"
-        }
-      ],
-      "cas:enumeratedTargetLink": [
-        {
-          "@id": "cas:lists"
-        }
-      ]
-    },
-    {
-      "@id": "cas:Category",
-      "@type": "owl:DatatypeProperty",
-      "cas:itemType": {
-        "@id": "cas:Property"
-      },
-      "cas:specializes": {
-        "@id": "cas:Property"
-      },
-      "dcterms:title": [
-        {
-          "@value": "has category",
-          "@language": "en"
-        }
-      ],
-      "skos:definition": [
-        {
-          "@value": "Specifies a category for an element (entity, relationship or organizer).",
-          "@language": "en"
-        }
-      ],
-      "sh:datatype": {
-        "@id": "xs:string"
-      },
-      "sh:maxCount": 1,
-      "sh:maxLength": 32,
-      "sh:minCount": 0
-    },
-    {
-      "@id": "cas:Link",
-      "@type": "owl:ObjectProperty",
-      "cas:itemType": {
-        "@id": "cas:Link"
-      },
-      "dcterms:title": [
-        {
-          "@value": "linked with",
-          "@language": "en"
-        }
-      ],
-      "skos:definition": [
-        {
-          "@value": "A CASCaRA meta-model item connecting a reified relationship with its source or target. Also connects an organizer to a model element",
-          "@language": "en"
-        }
-      ],
-      "cas:enumeratedEndpoint": [
-        {
-          "@id": "cas:Entity"
-        },
-        {
-          "@id": "cas:Relationship"
-        }
-      ]
-    },
+	{
+		"@id": "cas:Entity",
+		"@type": "owl:Class",
+		"cas:itemType": {
+			"@id": "cas:Entity"
+		},
+		"dcterms:title": [
+			{
+				"@value": "Entity",
+				"@language": "en"
+			}
+		],
+		"skos:definition": [
+			{
+				"@value": "A CASCaRA meta-model item used for entities (aka resources or artifacts)."
+			}
+		],
+		"cas:enumeratedProperty": []
+	},
+	{
+	  "@id": "cas:Organizer",
+	  "@type": "owl:Class",
+	  "cas:itemType": {
+		"@id": "cas:Entity"
+	  },
+	  "cas:specializes": {
+		"@id": "cas:Entity"
+	  },
+	  "dcterms:title": [
+		{
+		  "@value": "Organizer",
+		  "@language": "en"
+		}
+	  ],
+	  "skos:definition": [
+		{
+		  "@value": "A CASCaRA type for elements organizing entities and relationships; is abstract. An example is a list of requirements or a diagram using a certain notation.",
+		  "@language": "en"
+		}
+	  ],
+	  "cas:enumeratedProperty": [
+		{
+		  "@id": "cas:Category"
+		}
+	  ],
+	  "cas:enumeratedTargetLink": []
+	},
+	{
+		"@id": "cas:Package",
+		"@type": "owl:Class",
+		"cas:itemType": {
+			"@id": "cas:Entity"
+		},
+		"cas:specializes": {
+			"@id": "cas:Organizer"
+		},
+		"dcterms:title": [
+			{
+				"@value": "Package",
+				"@language": "en"
+			}
+		],
+		"skos:definition": [
+			{
+				"@value": "A CASCaRA meta-model item used for packages comprising entities, relationships and potentially nested packages, both classes and instances."
+			}
+		],
+		"cas:enumeratedProperty": [
+			{
+			  "@id": "dcterms:contributor"
+			},
+			{
+			  "@id": "dcterms:license"
+			}
+		]
+	},
+	{
+	  "@id": "cas:PackageRoot",
+	  "@type": "owl:Class",
+	  "cas:itemType": {
+		"@id": "cas:Entity"
+	  },
+	  "cas:specializes": {
+		"@id": "cas:Organizer"
+	  },
+	  "dcterms:title": [
+		{
+		  "@value": "Package Root",
+		  "@language": "en"
+		}
+	  ],
+	  "skos:definition": [
+		{
+		  "@value": "A subtype of CASCaRA organizer serving as a root for trees and tables.",
+		  "@language": "en"
+		}
+	  ],
+	  "cas:enumeratedTargetLink": [
+		{
+		  "@id": "cas:lists"
+		}
+	  ]
+	},
+	{
+	  "@id": "cas:Link",
+	  "@type": "owl:ObjectProperty",
+	  "cas:itemType": {
+		"@id": "cas:Link"
+	  },
+	  "dcterms:title": [
+		{
+		  "@value": "Link",
+		  "@language": "en"
+		}
+	  ],
+	  "skos:definition": [
+		{
+		  "@value": "A CASCaRA meta-model item connecting a reified relationship with its source or target. Also connects an organizer to a model element",
+		  "@language": "en"
+		}
+	  ],
+	  "cas:enumeratedEndpoint": [
+		{
+		  "@id": "cas:Entity"
+		},
+		{
+		  "@id": "cas:Relationship"
+		}
+	  ]
+	},
     {
       "@id": "cas:linksSource",
       "@type": "owl:ObjectProperty",
@@ -214,69 +174,69 @@
         }
       ]
     },
-    {
-      "@id": "cas:linksTarget",
-      "@type": "owl:ObjectProperty",
-      "cas:itemType": {
-        "@id": "cas:Link"
-      },
-      "cas:specializes": {
-        "@id": "cas:Link"
-      },
-      "dcterms:title": [
-        {
-          "@value": "to target",
-          "@language": "en"
-        }
-      ],
-      "skos:definition": [
-        {
-          "@value": "Connects the target of a reified relationship or an organizer.",
-          "@language": "en"
-        }
-      ],
-      "cas:enumeratedEndpoint": [
-        {
-          "@id": "cas:Entity"
-        },
-        {
-          "@id": "cas:Relationship"
-        }
-      ]
-    },
-    {
-      "@id": "cas:lists",
-      "@type": "owl:ObjectProperty",
-      "cas:itemType": {
-        "@id": "cas:Link"
-      },
-      "cas:specializes": {
-        "@id": "cas:linksTarget"
-      },
-      "dcterms:title": [
-        {
-          "@value": "lists",
-          "@language": "en"
-        }
-      ],
-      "skos:definition": [
-        {
-          "@value": "Lists an entity, a relationship or a subordinated organizer.",
-          "@language": "en"
-        }
-      ],
-      "cas:enumeratedEndpoint": [
-        {
-          "@id": "cas:Entity"
-        },
-        {
-          "@id": "cas:Relationship"
-        },
-        {
-          "@id": "cas:Organizer"
-        }
-      ]
-    },
+	{
+	  "@id": "cas:linksTarget",
+	  "@type": "owl:ObjectProperty",
+	  "cas:itemType": {
+		"@id": "cas:Link"
+	  },
+	  "cas:specializes": {
+		"@id": "cas:Link"
+	  },
+	  "dcterms:title": [
+		{
+		  "@value": "to target",
+		  "@language": "en"
+		}
+	  ],
+	  "skos:definition": [
+		{
+		  "@value": "Connects the target of a reified relationship or an organizer.",
+		  "@language": "en"
+		}
+	  ],
+	  "cas:enumeratedEndpoint": [
+		{
+		  "@id": "cas:Entity"
+		},
+		{
+		  "@id": "cas:Relationship"
+		}
+	  ]
+	},
+	{
+	  "@id": "cas:lists",
+	  "@type": "owl:ObjectProperty",
+	  "cas:itemType": {
+		"@id": "cas:Link"
+	  },
+	  "cas:specializes": {
+		"@id": "cas:linksTarget"
+	  },
+	  "dcterms:title": [
+		{
+		  "@value": "lists",
+		  "@language": "en"
+		}
+	  ],
+	  "skos:definition": [
+		{
+		  "@value": "Lists an entity, a relationship or a subordinated organizer.",
+		  "@language": "en"
+		}
+	  ],
+	  "cas:enumeratedEndpoint": [
+		{
+		  "@id": "cas:Entity"
+		},
+		{
+		  "@id": "cas:Relationship"
+		},
+		{
+		  "@id": "cas:Organizer"
+		}
+	  ]
+	},
     {
       "@id": "cas:Person",
       "@type": "owl:Class",
@@ -635,7 +595,7 @@
     },
     {
       "@id": "d:Root_Alice_worksFor_ACME",
-      "@type": "cas:Root",
+      "@type": "cas:PackageRoot",
       "cas:itemType": {
         "@id": "cas:anEntity"
       },

@@ -14,7 +14,7 @@
 -->
 <xsl:stylesheet version="2.0"
     xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-    xmlns:cas="https://www.omg.org/spec/CASCaRA/metamodel/"
+    xmlns:cas="https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/"
     xmlns:fmi="https://fmi-standard.org/ontology#"
     xmlns:dcterms="http://purl.org/dc/terms/"
     xmlns:skos="http://www.w3.org/2004/02/skos/core#"
@@ -94,7 +94,7 @@
             <dcterms:modified>
                 <xsl:value-of select="$modified"/>
             </dcterms:modified>
-            <cas:import>https://product-information-graph.org/semantic-infrastructure/2026-12-07/CASCaRA-Semantic-Infrastructure.cas.jsonld.zip</cas:import>
+            <cas:import>https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA-Semantic-Infrastructure.cas.jsonld</cas:import>
             <graph>
                 <xsl:call-template name="emit-ontology"/>
                 <xsl:call-template name="emit-instances"/>

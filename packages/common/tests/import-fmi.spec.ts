@@ -39,6 +39,7 @@ function propValue(item: any, classId: string): string | undefined {
     return p?.value;
 }
 
+// Graph constraints are checked after dependency resolution by the import transaction.
 describe('FMI Import', () => {
     const testFilesDir = path.resolve(__dirname, '../data/FMI');
     const fmuFiles: string[] = findFmuFiles(testFilesDir);
@@ -70,12 +71,20 @@ describe('FMI Import', () => {
         });
     });
 
+    it('checks graph constraints by default when called without dependency staging', async () => {
+        expect(fs.existsSync(plantXml)).toBe(true);
+        const result = (await FmiImporter.import(plantXml))[0];
+        expect(result.ok).toBe(false);
+        expect(result.status).toBe(603);
+        expect(result.statusText).toContain("class 'cas:Package' not found");
+    }, 30000);
+
     describe('Smoke test: all FMU files', () => {
         let processedCount = 0;
 
         fmuFiles.forEach(testFile => {
             it(`should successfully import ${path.basename(testFile)}`, async () => {
-                const result = (await FmiImporter.import(testFile))[0];
+                const result = (await FmiImporter.import(testFile, { deferConstraintChecks: true }))[0];
                 logResponse(`import FMI for ${testFile}`, result);
 
                 expect(result.status).toBe(0);
@@ -102,7 +111,7 @@ describe('FMI Import', () => {
                 return;
             }
 
-            const result = (await FmiImporter.import(plantFmu))[0];
+            const result = (await FmiImporter.import(plantFmu, { deferConstraintChecks: true }))[0];
             logResponse('import plant fmu', result);
 
             expect(result.status).toBe(0);
@@ -127,7 +136,7 @@ describe('FMI Import', () => {
             const relationships = items.filter((i: any) => i?.itemType === PigItemType.aRelationship);
             expect(relationships.length).toBe(21);
 
-            // The self-contained 'fmi:' ontology must travel with the package.
+            // The embedded 'fmi:' ontology must travel with the package.
             const entityClasses = items.filter((i: any) => i?.itemType === PigItemType.Entity);
             const linkClasses = items.filter((i: any) => i?.itemType === PigItemType.Link);
             const relClasses = items.filter((i: any) => i?.itemType === PigItemType.Relationship);
@@ -159,7 +168,7 @@ describe('FMI Import', () => {
         it('should preserve rich variable metadata (spot-check)', async () => {
             if (!plantFmu) return;
 
-            const result = (await FmiImporter.import(plantFmu))[0];
+            const result = (await FmiImporter.import(plantFmu, { deferConstraintChecks: true }))[0];
             expect(result.status).toBe(0);
             const items = result.response as any[];
 
@@ -185,7 +194,7 @@ describe('FMI Import', () => {
         it('should resolve dependency relationships to source and target variables', async () => {
             if (!plantFmu) return;
 
-            const result = (await FmiImporter.import(plantFmu))[0];
+            const result = (await FmiImporter.import(plantFmu, { deferConstraintChecks: true }))[0];
             expect(result.status).toBe(0);
             const items = result.response as any[];
 
@@ -207,7 +216,7 @@ describe('FMI Import', () => {
         it('should capture additional CoSimulation capability flags', async () => {
             if (!plantFmu) return;
 
-            const result = (await FmiImporter.import(plantFmu))[0];
+            const result = (await FmiImporter.import(plantFmu, { deferConstraintChecks: true }))[0];
             expect(result.status).toBe(0);
             const items = result.response as any[];
 
@@ -231,7 +240,7 @@ describe('FMI Import', () => {
                 return;
             }
 
-            const result = (await FmiImporter.import(edriveFmu))[0];
+            const result = (await FmiImporter.import(edriveFmu, { deferConstraintChecks: true }))[0];
             logResponse('import edrive fmu', result);
             expect(result.status).toBe(0);
             const items = result.response as any[];
@@ -294,7 +303,7 @@ describe('FMI Import', () => {
                 logResponse('locate pid fmu', { ok: false, status: 404, statusText: 'PID_Euler_0_01_sf.fmu not found' });
                 return;
             }
-            const result = (await FmiImporter.import(pidFmu))[0];
+            const result = (await FmiImporter.import(pidFmu, { deferConstraintChecks: true }))[0];
             logResponse('import pid fmu', result);
             expect(result.status).toBe(0);
             const items = result.response as any[];
@@ -322,7 +331,7 @@ describe('FMI Import', () => {
                 logResponse('locate stimuli fmu', { ok: false, status: 404, statusText: 'stimuli_model.fmu not found' });
                 return;
             }
-            const result = (await FmiImporter.import(stimuliFmu))[0];
+            const result = (await FmiImporter.import(stimuliFmu, { deferConstraintChecks: true }))[0];
             logResponse('import stimuli fmu', result);
             expect(result.status).toBe(0);
             const items = result.response as any[];
@@ -342,7 +351,7 @@ describe('FMI Import', () => {
                 logResponse('locate pid fmu', { ok: false, status: 404, statusText: 'PID_Euler_0_01_sf.fmu not found' });
                 return;
             }
-            const result = (await FmiImporter.import(pidFmu))[0];
+            const result = (await FmiImporter.import(pidFmu, { deferConstraintChecks: true }))[0];
             logResponse('import pid fmu', result);
             expect(result.status).toBe(0);
             const items = result.response as any[];
@@ -356,7 +365,7 @@ describe('FMI Import', () => {
 
         it('should mark explicit dependency lists as scope "explicit" (plant)', async () => {
             if (!plantFmu) return;
-            const result = (await FmiImporter.import(plantFmu))[0];
+            const result = (await FmiImporter.import(plantFmu, { deferConstraintChecks: true }))[0];
             expect(result.status).toBe(0);
             const items = result.response as any[];
 
@@ -375,7 +384,7 @@ describe('FMI Import', () => {
                 return;
             }
 
-            const result = (await FmiImporter.import(plantXml))[0];
+            const result = (await FmiImporter.import(plantXml, { deferConstraintChecks: true }))[0];
             logResponse(`import plant xml`, result);
 
             expect(result.status).toBe(0);

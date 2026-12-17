@@ -160,7 +160,7 @@ export class XmlImporter {
         // - Schema validation
         // - Constraint checking
         // - Graph item instantiation
-        const aPackage = new APackage().setXML(xmlString, options?.deferConstraints ? { checkConstraints: [] } : undefined);
+        const aPackage = new APackage().setXML(xmlString, options?.deferConstraintChecks ? { checkConstraints: [] } : undefined);
 
         return { ...aPackage.status(), response: aPackage.getItems(), responseType: 'json' };
     }

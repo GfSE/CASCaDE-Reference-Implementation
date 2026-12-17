@@ -25,8 +25,8 @@ export interface IHostedOntology extends INamespace {
     description?: string;  // optional brief description
 }
 
-const CAS_DOMAIN = 'https://www.omg.org/spec/CASCaRA/metamodel/';
-const PIG_DOMAIN = 'http://product-information-graph.org/';  // the schema server for the CASCaRA Graph and schemata
+const PIG_DOMAIN = 'https://product-information-graph.org/';  // the schema server for the CASCaRA Graph and schemata
+const CAS_DOMAIN = 'https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/';
 const CAS_VERSION = '2026-11-25';
 const CAS_NS = 'cas:';
 const DCMI_NS = 'dcterms:';
@@ -69,16 +69,17 @@ export const DEF = {
     pfxNsSemi: CAS_NS,
     pfxNsDcmi: DCMI_NS,
     /**
-     * List of ontologies that are just context and don't require resolution.
-     * These ontologies don't need to be included in the export, but are listed in the context in RDF or namespace in XML.
-     * If an ontology is neither context nor hosted, it must be included in the export.
+     * Foreign ontologies whose terms are accepted as type specialization references
+     * and as instanceOf references unless requireLoadedTypes is set.
+     * These ontologies need not be included in the export, but are listed in the RDF context or XML namespaces.
+     * If an ontology is neither foreign nor hosted, it must be included in the export.
      * 
      * Each entry contains:
      * - tag: The namespace prefix with colon (e.g., 'dcterms:') - matches INamespace format
      * - uri: The base URI of the ontology
      * - description: Brief description of the ontology
      */
-    contextOntologies: [
+    foreignOntology: [
         {
             tag: DCMI_NS,
             uri: 'http://purl.org/dc/terms/',
@@ -93,26 +94,51 @@ export const DEF = {
             tag: 'schema:',
             uri: 'http://schema.org/',
             description: 'Schema.org vocabulary'
+        },
+        {
+            tag: 'foaf:',
+            uri: 'http://xmlns.com/foaf/0.1/',
+            description: 'Friend of a Friend'
+        },
+        {
+            tag: 'dcat:',
+            uri: 'http://www.w3.org/ns/dcat#',
+            description: 'Data Catalog Vocabulary'
+        },
+        {
+            tag: 'prov:',
+            uri: 'http://www.w3.org/ns/prov#',
+            description: 'Provenance Ontology'
+        },
+        {
+            tag: 'oslc_rm:',
+            uri: 'http://open-services.net/ns/rm#',
+            description: 'OSLC Requirement Management'
+        },
+        {
+            tag: 'oslc_cm:',
+            uri: 'http://open-services.net/ns/cm#',
+            description: 'OSLC Configuration Management'
         }
     ] as IHostedOntology[],
     /**
      * List of ontologies that are hosted on public servers and available for resolution.
      * These ontologies don't need to be included in the export unless option addHostedOntologies is true.
-     * If an ontology is neither context nor hosted, it must be included in the export.
+     * If an ontology is neither foreign nor hosted, it must be included in the export.
      * 
      * Each entry contains:
      * - tag: The namespace prefix with colon (e.g., 'dcterms:') - matches INamespace format
      * - uri: The base URI of the ontology
      * - description: Brief description of the ontology
      */
-    hostedOntologies: [] as IHostedOntology[]
+    hostedOntology: [] as IHostedOntology[]
     /*
-    // Example entries (currently commented out):
+    // Example entries:
     // [
     //     {
     //         tag: DEF.pfxNsMeta,
     //         uri: DEF.pigPath,
-    //         description: 'CASCaRA Graph metamodel'
+    //         description: 'CASCaRA Semantic Infrastructure'
     //     },
     //     {
     //         tag: 'owl:',
@@ -138,31 +164,6 @@ export const DEF = {
     //         tag: 'xs:',
     //         uri: 'http://www.w3.org/2001/XMLSchema#',
     //         description: 'XML Schema Datatypes'
-    //     },
-    //     {
-    //         tag: 'foaf:',
-    //         uri: 'http://xmlns.com/foaf/0.1/',
-    //         description: 'Friend of a Friend'
-    //     },
-    //     {
-    //         tag: 'dcat:',
-    //         uri: 'http://www.w3.org/ns/dcat#',
-    //         description: 'Data Catalog Vocabulary'
-    //     },
-    //     {
-    //         tag: 'prov:',
-    //         uri: 'http://www.w3.org/ns/prov#',
-    //         description: 'Provenance Ontology'
-    //     },
-    //     {
-    //         tag: 'oslc_rm:',
-    //         uri: 'http://open-services.net/ns/rm#',
-    //         description: 'OSLC Requirement Management'
-    //     },
-    //     {
-    //         tag: 'oslc_cm:',
-    //         uri: 'http://open-services.net/ns/cm#',
-    //         description: 'OSLC Configuration Management'
     //     }
     // ]
     */

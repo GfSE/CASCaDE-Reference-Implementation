@@ -26,6 +26,8 @@ import { ReqifImporter } from '../../common/src/import/reqif/import-reqif';
 import { FmiImporter } from '../../common/src/import/fmi/import-fmi';
 import { JsonldImporter } from '../../common/src/import/jsonld/import-jsonld';
 import { XmlImporter } from '../../common/src/import/xml/import-xml';
+import { APackage } from '../../common/src/schema/pig/ts/pig-metaclasses';
+import { ConstraintCheckType } from '../../common/src/schema/pig/ts/pig-package-constraints';
 import { AssetCache } from '../src/stores/asset-cache';
 
 describe('PLI.extractFromZip', () => {
@@ -88,18 +90,36 @@ describe('Importers unpack zipped input files', () => {
         );
         expect(fs.existsSync(reqifzPath)).toBe(true);
 
-        const rsp = (await ReqifImporter.import(reqifzPath))[0];
+        // The common importer does not load package imports; the transaction resolves them later.
+        const rsp = (await ReqifImporter.import(reqifzPath, { deferConstraintChecks: true }))[0];
 
         expect(rsp.ok).toBe(true);
         expect(Array.isArray(rsp.response)).toBe(true);
-        expect((rsp.response as unknown[]).length).toBeGreaterThan(0);
+        const items = rsp.response as unknown[];
+        expect(items.length).toBeGreaterThan(0);
+        const pkg = items[0];
+        expect(pkg).toBeInstanceOf(APackage);
+        if (!(pkg instanceof APackage)) throw new Error('Expected an imported package');
+        expect(pkg.import?.length).toBeGreaterThan(0);
+        const checkConstraints = [
+            ConstraintCheckType.UniqueIds,
+            ConstraintCheckType.enumeratedProperties,
+            ConstraintCheckType.enumeratedLinks,
+            ConstraintCheckType.enumeratedEndpoints,
+            ConstraintCheckType.enumeratedLinkClasses,
+            ConstraintCheckType.ValueRanges,
+            ConstraintCheckType.enumeratedValues,
+            ConstraintCheckType.NamespacePrefixes
+        ];
+        const validation = pkg.validate(pkg.get(), { checkConstraints });
+        expect(validation).toMatchObject({ ok: true, status: 0 });
     });
 
     it('FmiImporter imports a real .fmu (ZIP) archive', async () => {
         const fmuPath = path.resolve(__dirname, '../data/FMI/plant_Euler_0_001.fmu');
         expect(fs.existsSync(fmuPath)).toBe(true);
 
-        const rsp = (await FmiImporter.import(fmuPath))[0];
+        const rsp = (await FmiImporter.import(fmuPath, { deferConstraintChecks: true }))[0];
 
         expect(rsp.ok).toBe(true);
         expect(Array.isArray(rsp.response)).toBe(true);
@@ -133,7 +153,8 @@ describe('Importers unpack zipped input files', () => {
         const zipPath = path.join(tmpDir, 'Alice_works_for_ACME.cas.xml.zip');
         fs.writeFileSync(zipPath, Buffer.from(zipped));
 
-        const rsp = (await XmlImporter.import(zipPath))[0];
+        // The common importer does not load package imports, so we cannot validate the package here:
+        const rsp = (await XmlImporter.import(zipPath, { deferConstraintChecks: true }))[0];
 
         expect(rsp.status === 0 || rsp.status === 691).toBe(true);
         expect(Array.isArray(rsp.response)).toBe(true);
@@ -153,7 +174,8 @@ describe('Importers unpack zipped input files', () => {
         const zipPath = path.join(tmpDir, 'multi-Alice_works_for_ACME.cas.xml.zip');
         fs.writeFileSync(zipPath, Buffer.from(zipped));
 
-        const results = await XmlImporter.import(zipPath);
+        // The common importer does not load package imports, so we cannot validate the package here:
+        const results = await XmlImporter.import(zipPath, { deferConstraintChecks: true });
 
         expect(results.length).toBe(2);
         results.forEach((rsp) => {
@@ -224,7 +246,8 @@ describe('Importers unpack zipped input files', () => {
         globals.window = globalThis;
         globals.document = {};
         try {
-            const rsp = (await JsonldImporter.import(zipPath))[0];
+            // The common importer does not load package imports, so we cannot validate the package here:
+            const rsp = (await JsonldImporter.import(zipPath, { deferConstraintChecks: true }))[0];
 
             expect(rsp.ok).toBe(true);
             expect(Array.isArray(rsp.response)).toBe(true);
@@ -255,7 +278,7 @@ describe('Importers unpack zipped input files', () => {
         const zipPath = path.resolve(__dirname, '../data/JSON-LD/other/Requirement-with-Image-Testcase.cas.jsonld.zip');
         const staged: import('../src/stores/asset-cache').IAsset[] = [];
         const results = await JsonldImporter.import(zipPath, {
-            deferConstraints: true,
+            deferConstraintChecks: true,
             stageAssets: assets => staged.push(...assets)
         });
         expect(results.every(result => result.ok)).toBe(true);

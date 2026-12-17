@@ -37,7 +37,10 @@ test('generates RAS definitions under their corresponding base classes', () => {
 test('checked-in RAS ontology matches the type generator', () => {
     const filename = path.resolve(__dirname, '../ontology/ras30/ras30.cas.jsonld');
     const saved = JSON.parse(fs.readFileSync(filename, 'utf8'));
+    const infrastructure = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../ontology/Semantic-Infrastructure/CASCaRA-Semantic-Infrastructure.cas.jsonld'), 'utf8'));
     const generated = transformRas30TypesToCascara();
+    expect(saved['@context'].cas).toBe(infrastructure['@context'].cas);
+    expect(saved['@context'].cas).toBe('https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/');
     delete saved['dcterms:modified'];
     delete generated['dcterms:modified'];
     expect(saved).toEqual(generated);

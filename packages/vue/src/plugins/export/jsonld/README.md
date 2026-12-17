@@ -37,6 +37,7 @@ The JSON-LD Export plugin allows users to export all packages from the packageCa
 - Transforms each package using `getJSONLD(package)`
 - Single package: Exports as single JSON-LD object
 - Multiple packages: Exports as array of JSON-LD objects
+- Class definitions receive an OWL `@type` determined by their CASCaRA `itemType`, independently of the stored `instanceOf`.
 
 ### 6. **User Feedback**
 - Success/error messages via snackbar notifications

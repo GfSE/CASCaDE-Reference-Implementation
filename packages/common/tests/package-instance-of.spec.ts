@@ -14,39 +14,30 @@ test('requires a real cas:Package Entity even for a direct package instance', ()
     expect(missing.status).toBe(687);
     expect(missing.statusText).toBe("Package class 'cas:Package' of aPackage 'd:package' could not be resolved: class 'cas:Package' not found");
     const wrongType = new Link().set({ id: 'cas:Package', itemType: PigItemType.Link, instanceOf: 'owl:ObjectProperty', title: [{ value: 'Package' }], enumeratedEndpoint: ['cas:Entity'] });
-    const invalid = checkConstraintsForPackage(data, { checkConstraints: checks, referenceItems: [wrongType] });
+    const invalid = checkConstraintsForPackage(data, { checkConstraints: checks, stagedItems: [wrongType] });
     expect(invalid.status).toBe(688);
     expect(invalid.statusText).toContain('expected cas:Entity');
-    expect(checkConstraintsForPackage(data, { checkConstraints: checks, referenceItems: [packageType()] }).ok).toBe(true);
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks, stagedItems: [packageType()] }).ok).toBe(true);
 });
 
-test('validates the complete specialization chain and local definitions take precedence', () => {
+test('checks only the direct package type and local definitions take precedence', () => {
     const data = pkg();
     data.instanceOf = 'o:Child';
-    const child = entity('o:Child', 'o:Parent');
-    const parent = entity('o:Parent', 'cas:Package');
-    const root = packageType();
-    const referenceItems: TPigItem[] = [child, parent, root];
-    expect(checkConstraintsForPackage(data, { checkConstraints: checks, referenceItems }).ok).toBe(true);
-    const missingParent = checkConstraintsForPackage(data, { checkConstraints: checks, referenceItems: [child, root] });
-    expect(missingParent.status).toBe(687);
-    expect(missingParent.statusText).toBe("Package class 'o:Child' of aPackage 'd:package' could not be resolved: class 'o:Parent' not found");
-    const unrelated = checkConstraintsForPackage(data, { checkConstraints: checks, referenceItems: [entity('o:Child')] });
-    expect(unrelated.status).toBe(688);
-    expect(unrelated.statusText).toContain('does not specialize cas:Package');
-    const cycle = checkConstraintsForPackage(data, { checkConstraints: checks, referenceItems: [entity('o:Child', 'o:Child')] });
-    expect(cycle.status).toBe(688);
-    expect(cycle.statusText).toContain('cyclic specialization');
-    data.graph = [entity('o:Child')];
-    expect(checkConstraintsForPackage(data, { checkConstraints: checks, referenceItems }).ok).toBe(false);
+    const child = entity('o:Child', 'o:MissingParent');
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks, stagedItems: [child] }).ok).toBe(true);
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks, stagedItems: [entity('o:Child', 'o:Child')] }).ok).toBe(true);
+    data.graph = [child];
+    const wrongType = new Link().set({ id: 'o:Child', itemType: PigItemType.Link, instanceOf: 'owl:ObjectProperty', title: [{ value: 'Child' }], enumeratedEndpoint: ['cas:Entity'] });
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks, stagedItems: [wrongType] }).ok).toBe(true);
+    data.graph = [wrongType];
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks, stagedItems: [child] }).status).toBe(688);
 });
 
-test('resolves full ancestry through the persisted-item resolver', () => {
+test('resolves the direct type through loaded-item resolvers', () => {
     const data = pkg();
     data.instanceOf = 'o:Child';
-    const references = new Map<string, TPigItem>([['o:Child', entity('o:Child', 'cas:Package')], ['cas:Package', packageType()]]);
-    expect(checkConstraintsForPackage(data, { checkConstraints: checks, resolveReferenceItem: id => references.get(id) }).ok).toBe(true);
-    expect(checkConstraintsForPackage(data, { checkConstraints: checks, resolveExternalItem: () => PigItemType.Entity }).ok).toBe(false);
+    const references = new Map<string, TPigItem>([['o:Child', entity('o:Child', 'cas:Package')]]);
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks, resolveItem: id => references.get(id) }).ok).toBe(true);
 });
 
 test('rejects an XML package whose type definition is missing', async () => {
@@ -59,41 +50,40 @@ test('rejects an XML package whose type definition is missing', async () => {
 test.each([
     [PigItemType.anEntity, ConstraintCheckType.anEntityInstanceOf, PigItemType.Entity, 'anEntity', 'Entity'],
     [PigItemType.aRelationship, ConstraintCheckType.aRelationshipInstanceOf, PigItemType.Relationship, 'aRelationship', 'Relationship']
-])('validates the full %s class ancestry', (itemType, check, rootId, instanceKind, classKind) => {
+])('validates the direct %s class reference', (itemType, check, rootId, instanceKind, classKind) => {
     const data = pkg();
     const instance: TPigItem = JSON.parse(JSON.stringify({ id: 'd:item', itemType, instanceOf: 'o:Type' }));
     const definition = (id: string, specializes?: string, type: PigItemTypeValue = rootId): TPigItem =>
         JSON.parse(JSON.stringify({ id, itemType: type, specializes }));
-    const root = definition(rootId);
-    const child = definition('o:Type', 'o:Parent');
-    const parent = definition('o:Parent', rootId);
-    const references = [child, parent, root];
+    const child = definition('o:Type', 'o:MissingParent');
     data.graph = [instance];
-    const validate = (referenceItems: TPigItem[]) => checkConstraintsForPackage(data, { checkConstraints: [check], referenceItems });
-    const missing = validate([]);
-    expect(missing.status).toBe(687);
-    expect(missing.statusText).toBe(`${classKind} class 'o:Type' of ${instanceKind} 'd:item' could not be resolved: class 'o:Type' not found`);
-    expect(validate([child, root]).statusText).toContain("class 'o:Parent' not found");
-    expect(validate([child, parent]).statusText).toContain(`class '${rootId}' not found`);
-    expect(validate(references).ok).toBe(true);
-    const lookup = new Map(references.map(item => [item.id, item]));
-    expect(checkConstraintsForPackage(data, { checkConstraints: [check], resolveReferenceItem: id => lookup.get(id) }).ok).toBe(true);
-    expect(checkConstraintsForPackage(data, { checkConstraints: [check], resolveExternalItem: () => rootId }).status).toBe(687);
+    const validate = (stagedItems: TPigItem[]) => checkConstraintsForPackage(data, { checkConstraints: [check], stagedItems });
+    expect(validate([]).statusText).toBe(`${classKind} class 'o:Type' of ${instanceKind} 'd:item' could not be resolved: class 'o:Type' not found`);
+    expect(validate([child]).ok).toBe(true);
+    expect(checkConstraintsForPackage(data, { checkConstraints: [check], resolveItem: id => id === child.id ? child : undefined }).ok).toBe(true);
     const wrongType = validate([definition('o:Type', undefined, PigItemType.Link)]);
     expect(wrongType.status).toBe(688);
     expect(wrongType.statusText).toBe(`${instanceKind} 'd:item' instanceOf 'o:Type' is invalid: type 'o:Type' is cas:Link, expected ${rootId}`);
-    expect(validate([child, definition('o:Parent', rootId, PigItemType.Link), root]).status).toBe(688);
-    expect(validate([definition('o:Type')]).statusText).toContain(`does not specialize ${rootId}`);
-    expect(validate([child, definition('o:Parent', 'o:Type')]).statusText).toContain('cyclic specialization');
     data.graph.push(child);
-    expect(validate([definition('o:Type'), parent, root]).ok).toBe(true);
-    data.graph[1] = definition('o:Type');
-    expect(validate(references).status).toBe(688);
-    instance.instanceOf = rootId;
-    expect(validate([]).status).toBe(687);
-    expect(validate([root]).ok).toBe(true);
+    expect(validate([definition('o:Type', undefined, PigItemType.Link)]).ok).toBe(true);
     instance.instanceOf = 'dcterms:SomeClass';
-    expect(validate([]).status).toBe(687);
+    expect(validate([]).ok).toBe(true);
+    expect(checkConstraintsForPackage(data, { checkConstraints: [check], requireLoadedTypes: true }).status).toBe(687);
+    expect(validate([definition('dcterms:SomeClass', undefined, PigItemType.Link)]).status).toBe(688);
+    expect(checkConstraintsForPackage(data, { checkConstraints: [check], stagedItems: [definition('dcterms:SomeClass')], requireLoadedTypes: true }).ok).toBe(true);
+    instance.instanceOf = 'http://schema.org/Thing';
+    expect(validate([]).ok).toBe(true);
+    expect(checkConstraintsForPackage(data, { checkConstraints: [check], requireLoadedTypes: true }).status).toBe(687);
     instance.instanceOf = '';
     expect(validate([]).status).toBe(674);
+});
+
+test('allows context package types by default but validates resolved types', () => {
+    const data = pkg();
+    data.instanceOf = 'schema:Package';
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks }).ok).toBe(true);
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks, requireLoadedTypes: true }).status).toBe(687);
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks, stagedItems: [entity('schema:Package')], requireLoadedTypes: true }).ok).toBe(true);
+    const wrongType = new Link().set({ id: 'schema:Package', itemType: PigItemType.Link, instanceOf: 'owl:ObjectProperty', title: [{ value: 'Package' }], enumeratedEndpoint: ['cas:Entity'] });
+    expect(checkConstraintsForPackage(data, { checkConstraints: checks, stagedItems: [wrongType] }).status).toBe(688);
 });
