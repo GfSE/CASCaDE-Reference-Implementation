@@ -1,6 +1,6 @@
 import { App, Plugin, Component } from 'vue';
 import ExportBase from '../export-base.vue';
-import { ExportConfig } from '../export-config';
+import { ExportConfig, includeHostedOntologiesOption } from '../export-config';
 import { getXML } from '@cascara/common/export/xml/getXML';
 
 /**
@@ -11,6 +11,8 @@ const xmlExportConfig: ExportConfig = {
     dialogTitle: 'Export Packages as XML',
     componentName: 'Export-XML',
     validExtensions: ['.cas.xml'],
+    filterHostedOntologies: true,
+    options: [includeHostedOntologiesOption],
     transformFn: (pkg: any) => getXML(pkg)
 };
 

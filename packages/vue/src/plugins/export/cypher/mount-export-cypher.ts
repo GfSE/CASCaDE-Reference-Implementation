@@ -1,8 +1,7 @@
 import { App, Plugin, Component } from 'vue';
 import ExportBase from '../export-base.vue';
-import { ExportConfig } from '../export-config';
+import { ExportConfig, includeHostedOntologiesOption } from '../export-config';
 import { getCypher } from '@cascara/common/export/cypher/getCypher';
-import { APackage } from '@cascara/common/schema/pig/ts/pig-metaclasses';
 
 /**
  * Format-specific configuration for the generic ExportBase component
@@ -12,6 +11,8 @@ const cypherExportConfig: ExportConfig = {
     dialogTitle: 'Export Packages as Cypher',
     componentName: 'Export-Cypher',
     validExtensions: ['.cypher'],
+    filterHostedOntologies: true,
+    options: [includeHostedOntologiesOption],
     transformFn: (pkg: any) => getCypher(pkg, { includeConstraints: true }),
     getDefaultFilename: (firstPkg: any) => {
         const title = (firstPkg as any).title;

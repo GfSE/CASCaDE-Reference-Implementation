@@ -1,6 +1,6 @@
 import { App, Plugin, Component } from 'vue';
 import ExportBase from '../export-base.vue';
-import { ExportConfig } from '../export-config';
+import { ExportConfig, includeHostedOntologiesOption } from '../export-config';
 import { getTTL } from '@cascara/common/export/ttl/getTTL';
 
 /**
@@ -11,16 +11,15 @@ const ttlExportConfig: ExportConfig = {
     dialogTitle: 'Export Packages as Turtle (TTL)',
     componentName: 'Export-TTL',
     validExtensions: ['.cas.ttl'],
-    // Negate the "skip" options to match getTTL's expected interface
+    filterHostedOntologies: true,
     transformFn: (pkg: any, optionValues?: Record<string, boolean>) => getTTL(pkg, {
         addShapes: !optionValues?.skipShapes,
-        addHostedOntologies: !optionValues?.skipHostedOntologies,
+        addHostedOntologies: !!optionValues?.includeHostedOntologies,
         addExplicitTypeToAllClasses: !!optionValues?.addExplicitTypeToAllClasses,
         addItemTypes: !!optionValues?.addItemTypes
     }),
-    // Export options - negated for those that default to true, so all checkboxes default to false
     options: [
-        { key: 'skipHostedOntologies', label: 'Skip hosted ontologies (not yet implemented)', default: false },
+        includeHostedOntologiesOption,
         { key: 'skipShapes', label: 'Skip SHACL shapes for read-only applications', default: false },
         { key: 'addExplicitTypeToAllClasses', label: 'Add explicit rdf:type triples to subClasses and subProperties', default: false },
         { key: 'addItemTypes', label: 'Add cas:itemType triples for easier transformation', default: false }

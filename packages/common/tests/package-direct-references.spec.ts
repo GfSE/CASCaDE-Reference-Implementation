@@ -29,7 +29,7 @@ test.each([
     child.specializes = 'cas:Entity';
     expect(validate().status).toBe(675);
     child.specializes = 'hosted:parent';
-    DEF.hostedOntology.push({ tag: 'hosted:', uri: 'https://example.org/hosted#', description: 'test' });
+    DEF.hostedOntology.push({ tag: 'hosted:', uri: 'https://example.org/hosted#', packageId: 'https://example.org/hosted#package', description: 'test' });
     try {
         expect(validate().status).toBe(675);
     } finally {

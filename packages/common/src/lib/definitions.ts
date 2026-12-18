@@ -21,8 +21,11 @@ export interface INamespace {
     tag: string; // e.g. a namespace tag, e.g. "cas:"
     uri: TUri; // e.g. a namespace value, e.g. "https://product-information-graph.org/"
 }
-export interface IHostedOntology extends INamespace {
+export interface IForeignOntology extends INamespace {
     description?: string;  // optional brief description
+}
+export interface IHostedOntology extends IForeignOntology {
+    packageId: TUri;  // fully expanded ID of the hosted package
 }
 
 const PIG_DOMAIN = 'https://product-information-graph.org/';  // the schema server for the CASCaRA Graph and schemata
@@ -68,6 +71,7 @@ export const DEF = {
     pfxNsMeta: CAS_NS,
     pfxNsSemi: CAS_NS,
     pfxNsDcmi: DCMI_NS,
+
     /**
      * Foreign ontologies whose terms are accepted as type specialization references
      * and as instanceOf references unless requireLoadedTypes is set.
@@ -120,7 +124,8 @@ export const DEF = {
             uri: 'http://open-services.net/ns/cm#',
             description: 'OSLC Configuration Management'
         }
-    ] as IHostedOntology[],
+    ] as IForeignOntology[],
+
     /**
      * List of ontologies that are hosted on public servers and available for resolution.
      * These ontologies don't need to be included in the export unless option addHostedOntologies is true.
@@ -128,45 +133,18 @@ export const DEF = {
      * 
      * Each entry contains:
      * - tag: The namespace prefix with colon (e.g., 'dcterms:') - matches INamespace format
-     * - uri: The base URI of the ontology
+     * - uri: The base URI of the ontology's terms; multiple packages may share it
+     * - packageId: The fully expanded package ID, unique among hosted entries
      * - description: Brief description of the ontology
      */
-    hostedOntology: [] as IHostedOntology[]
-    /*
-    // Example entries:
-    // [
-    //     {
-    //         tag: DEF.pfxNsMeta,
-    //         uri: DEF.pigPath,
-    //         description: 'CASCaRA Semantic Infrastructure'
-    //     },
-    //     {
-    //         tag: 'owl:',
-    //         uri: 'http://www.w3.org/2002/07/owl#',
-    //         description: 'Web Ontology Language'
-    //     },
-    //     {
-    //         tag: 'rdf:',
-    //         uri: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
-    //         description: 'Resource Description Framework'
-    //     },
-    //     {
-    //         tag: 'rdfs:',
-    //         uri: 'http://www.w3.org/2000/01/rdf-schema#',
-    //         description: 'RDF Schema'
-    //     },
-    //     {
-    //         tag: 'sh:',
-    //         uri: 'http://www.w3.org/ns/shacl#',
-    //         description: 'Shapes Constraint Language'
-    //     },
-    //     {
-    //         tag: 'xs:',
-    //         uri: 'http://www.w3.org/2001/XMLSchema#',
-    //         description: 'XML Schema Datatypes'
-    //     }
-    // ]
-    */
+    hostedOntology: [
+        {
+            tag: CAS_NS,
+            uri: CAS_DOMAIN,
+            packageId: `${CAS_DOMAIN}CASCaRA_Semantic_Infrastructure`,
+            description: 'CASCaRA Semantic Infrastructure'
+        }
+    ] as IHostedOntology[]
 };
 
 export const RE = {

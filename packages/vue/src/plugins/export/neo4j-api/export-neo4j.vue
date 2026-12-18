@@ -4,11 +4,13 @@
         <v-card>
             <v-card-title>Export Packages to Neo4j</v-card-title>
             <v-card-text>
-                <v-alert v-if='packageCount === 0' type='warning' class='mb-4'>
+                <v-alert v-if='availablePackageCount === 0' type='warning' class='mb-4'>
                     No packages available in cache. Please import packages first.
                 </v-alert>
                 <div v-else>
-                    <p class='mb-4'>{{ packageCount }} package(s) will be exported to Neo4j.</p>
+                    <v-alert v-if='selectionError' type='error' class='mb-4'>{{ selectionError }}</v-alert>
+                    <v-alert v-else-if='packageCount === 0' type='warning' class='mb-4'>Nothing to export with the selected options.</v-alert>
+                    <p v-else class='mb-4'>{{ packageCount }} package(s) will be exported to Neo4j.</p>
                     <v-text-field
                         v-model='uri'
                         label='Neo4j URI'
@@ -46,6 +48,14 @@
                         :rules='[rules.required]'
                         :disabled='isExporting'
                     ></v-text-field>
+                    <div class='mt-4'>
+                        <h4 class='mb-2'>Export Options</h4>
+                        <v-checkbox v-model='includeHostedOntologies'
+                                    :label='hostedOptionLabel'
+                                    density='compact'
+                                    hide-details
+                                    :disabled='isExporting'></v-checkbox>
+                    </div>
                 </div>
 
                 <v-alert v-if='errorMessage'
@@ -96,6 +106,9 @@ import { ItemCache } from '../../../stores/item-cache';
 import { getCypher } from '@cascara/common/export/cypher/getCypher';
 import { exportToNeo4j } from './neo4j-export';
 import { LOG } from '@cascara/common/lib/messages';
+import { APackage } from '@cascara/common/schema/pig/ts/pig-metaclasses';
+import { includeHostedOntologiesOption } from '../export-config';
+import { selectExportPackages } from '../select-export-packages';
 
 @Options({
   data() {
@@ -105,7 +118,8 @@ import { LOG } from '@cascara/common/lib/messages';
         username: 'neo4j',
         password: '',
         database: 'neo4j',
-        packageCount: 0,
+        hostedOptionLabel: includeHostedOntologiesOption.label,
+        includeHostedOntologies: includeHostedOntologiesOption.default,
         isExporting: false,
         errorMessage: '',
         successMessage: '',
@@ -115,6 +129,22 @@ import { LOG } from '@cascara/common/lib/messages';
     }
   },
   computed: {
+    availablePackageCount(): number {
+        return ItemCache().packages.length;
+    },
+    packageSelection(): { packages: APackage[]; error: string } {
+        try {
+            return { packages: selectExportPackages(ItemCache().packages, true, this.includeHostedOntologies), error: '' };
+        } catch (error) {
+            return { packages: [], error: `Cannot select packages for export: ${error instanceof Error ? error.message : String(error)}` };
+        }
+    },
+    packageCount(): number {
+        return this.packageSelection.packages.length;
+    },
+    selectionError(): string {
+        return this.packageSelection.error;
+    },
     isFormValid(): boolean {
         return !!this.uri && !!this.username && !!this.password && !!this.database;
     }
@@ -127,9 +157,7 @@ import { LOG } from '@cascara/common/lib/messages';
         this.isExporting = false;
         // Clear password reduces the risk of re-exposing credentials if the dialog is reopened or the screen is shared:
         this.password = '';
-
-        const cache = ItemCache();
-        this.packageCount = cache.packages.length;
+        this.includeHostedOntologies = includeHostedOntologiesOption.default;
     },
     async exportPackages() {
         this.errorMessage = '';
@@ -137,10 +165,15 @@ import { LOG } from '@cascara/common/lib/messages';
         this.isExporting = true;
 
         try {
-            const cache = ItemCache();
-            const pkgs = cache.packages;
+            const selection = this.packageSelection;
+            if (selection.error) throw new Error(selection.error);
+            const pkgs = selection.packages;
+            if (pkgs.length === 0) {
+                this.errorMessage = 'Nothing to export with the selected options.';
+                return;
+            }
             const cypherText = pkgs
-                .map((pkg: any) => getCypher(toRaw(pkg), { includeConstraints: true }))
+                .map((pkg: APackage) => getCypher(toRaw(pkg), { includeConstraints: true }))
                 .join('\n\n');
 
             const result = await exportToNeo4j(cypherText, {
@@ -168,5 +201,8 @@ import { LOG } from '@cascara/common/lib/messages';
   }
 })
 
-export default class Neo4jExportComponent extends Vue {}
+export default class Neo4jExportComponent extends Vue {
+    includeHostedOntologies!: boolean;
+    packageSelection!: { packages: APackage[]; error: string };
+}
 </script>
