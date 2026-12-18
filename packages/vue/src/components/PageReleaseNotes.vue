@@ -5,10 +5,14 @@
         <section>
             <h2>v0.4.0</h2>
             <ul>
-                <li>Added dependency loading through <code>cas:import</code> resp. <code>owl:imports</code>.</li>
+                <li>Added loading of prerequisite packages through <code>cas:import</code> resp. <code>owl:imports</code>.</li>
                 <li>Added staged package imports, so packages are checked for consistency before changes are applied.</li>
                 <li>Expanded package consistency checks, including references, specialization, property values and occurrences.</li>
-                <li>Improved RAS 3.0 import and updated the CASCaRA semantic infrastructure.</li>
+                <li>Improved RAS 3.0 import and updated the CASCaRA Semantic Infrastructure.</li>
+                <li>Included package import URLs in JSON-LD, XML and Turtle exports.</li>
+                <li>Reworked Turtle export so each exported package is represented by one ontology with its metadata, properties and links.</li>
+                <li>Added an option to include hosted ontologies in exports; which are excluded by default.</li>
+                <li>Added an action to delete the loaded graph and its assets from browser storage.</li>
                 <li>Show entity icons on the Ontology page.</li>
             </ul>
         </section>
