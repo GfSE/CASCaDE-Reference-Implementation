@@ -36,6 +36,7 @@ function findXmlFiles(dir: string, fileList: string[] = []): string[] {
     return fileList;
 }
 
+// These tests cover parsing and item validation; graph constraints require resolved dependencies.
 describe('Import XML (file system)', () => {
     // Automatically discover all *.xml files in tests/data/XML and subdirectories
     const testFilesDir = path.resolve(__dirname, '../data/XML');
@@ -61,7 +62,7 @@ describe('Import XML (file system)', () => {
 
         it(`Import ${testName} and instantiates CASCaRA Metamodel classes`, async () => {
             // import and test
-            const rsp = (await XmlImporter.import(testFile))[0];
+            const rsp = (await XmlImporter.import(testFile, { deferConstraintChecks: true }))[0];
             if (!rsp.ok)
                 console.warn(`import XML ${testName}:`, rsp.status, rsp.statusText);
 
@@ -100,7 +101,7 @@ describe('Import XML - ID normalization', () => {
     it('Should normalize all IDs without namespace prefix', () => {
         // XML with IDs without namespace prefixes
         const xmlInput = `<?xml version="1.0" encoding="UTF-8"?>
-            <${DEF.pfxNsMeta}aPackage xmlns:cas="${DEF.pigPath}${DEF.pigVersion}/metamodel#"
+            <${DEF.pfxNsMeta}aPackage xmlns:${DEF.pfxNsMeta.slice(0,-1)}="${DEF.casPath}"
                           xmlns:dcterms="http://purl.org/dc/terms/"
                           xmlns:skos="http://www.w3.org/2004/02/skos/core#"
                           xmlns:owl="http://www.w3.org/2002/07/owl#"
@@ -201,7 +202,7 @@ describe('Import XML - ID normalization', () => {
             </${DEF.pfxNsMeta}aPackage>`;
 
         // Import the package
-        const pkg = new APackage().setXML(xmlInput);
+        const pkg = new APackage().setXML(xmlInput, { checkConstraints: [] });
 
         // Check import status
         const status = pkg.status();
@@ -317,7 +318,7 @@ describe('Import XML - variant type attributes', () => {
     it(`Should normalize ${DEF.pfxNsMeta}instanceOf and rdf:type`, () => {
         // XML with IDs without namespace prefixes
         const xmlInput = `<?xml version="1.0" encoding="UTF-8"?>
-            <${DEF.pfxNsMeta}aPackage xmlns:cas="${DEF.pigPath}${DEF.pigVersion}/metamodel#"
+            <${DEF.pfxNsMeta}aPackage xmlns:${DEF.pfxNsMeta.slice(0,-1)}="${DEF.casPath}"
                           xmlns:dcterms="http://purl.org/dc/terms/"
                           xmlns:skos="http://www.w3.org/2004/02/skos/core#"
                           xmlns:owl="http://www.w3.org/2002/07/owl#"
@@ -346,7 +347,7 @@ describe('Import XML - variant type attributes', () => {
             </${DEF.pfxNsMeta}aPackage>`;
 
         // Import the package
-        const pkg = new APackage().setXML(xmlInput);
+        const pkg = new APackage().setXML(xmlInput, { checkConstraints: [] });
 
         // Check import status
         const status = pkg.status();
@@ -379,7 +380,7 @@ describe('Import XML - variant type attributes', () => {
 describe('Import XML - modified date defaulting', () => {
     it('Should leave modified undefined for CASCaRA types without it, and default it to now for instances', () => {
         const xmlInput = `<?xml version="1.0" encoding="UTF-8"?>
-            <${DEF.pfxNsMeta}aPackage xmlns:cas="${DEF.pigPath}${DEF.pigVersion}/metamodel#"
+            <${DEF.pfxNsMeta}aPackage xmlns:${DEF.pfxNsMeta.slice(0,-1)}="${DEF.casPath}"
                           xmlns:dcterms="http://purl.org/dc/terms/"
                           xmlns:skos="http://www.w3.org/2004/02/skos/core#"
                           xmlns:owl="http://www.w3.org/2002/07/owl#"
@@ -412,7 +413,7 @@ describe('Import XML - modified date defaulting', () => {
                 </graph>
             </${DEF.pfxNsMeta}aPackage>`;
 
-        const pkg = new APackage().setXML(xmlInput);
+        const pkg = new APackage().setXML(xmlInput, { checkConstraints: [] });
         const status = pkg.status();
         if (!status.ok) {
             console.error('Import failed:', status.statusText);

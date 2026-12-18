@@ -13,7 +13,7 @@ const fmiImportConfig: ImportConfig = {
     accept: '.fmu,.xml',
     hint: 'Select one or more FMU archives (.fmu) or modelDescription.xml files',
     componentName: 'Import-FMI',
-    importFn: (file: File) => FmiImporter.import(file)
+    importFn: (file, _auxiliaryFile, options) => FmiImporter.import(file, options)
 };
 
 const fmiImportPlugin: Plugin = {

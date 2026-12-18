@@ -1,6 +1,6 @@
 import { App, Plugin, Component } from 'vue';
 import ExportBase from '../export-base.vue';
-import { ExportConfig } from '../export-config';
+import { ExportConfig, includeHostedOntologiesOption } from '../export-config';
 import { getJSONLD } from '@cascara/common/export/jsonld/getJSONLD';
 
 /**
@@ -11,6 +11,8 @@ const jsonldExportConfig: ExportConfig = {
     dialogTitle: 'Export Packages as JSON-LD',
     componentName: 'Export-JSONLD',
     validExtensions: ['.cas.jsonld', '.cas.json'],
+    filterHostedOntologies: true,
+    options: [includeHostedOntologiesOption],
     transformFn: (pkg: any) => getJSONLD(pkg/*, { stringify: false }*/)
 };
 

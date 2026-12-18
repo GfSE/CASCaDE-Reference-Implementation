@@ -32,8 +32,8 @@
  *
  */
 
-// import { DEF } from '../../lib/definitions';
-import { LIB, ILanguageText, INamespace } from '../../lib/helpers';
+import { INamespace } from '../../lib/definitions';
+import { LIB, ILanguageText } from '../../lib/helpers';
 import { LOG } from '../../lib/messages';
 import {
     TPigItem, PigItemType, PigItemTypeValue,
@@ -169,6 +169,12 @@ class GetXML {
         // modified (ISO date string)
         if (pkg.modified) {
             xml += `${i1}<dcterms:modified>${pkg.modified}</dcterms:modified>\n`;
+        }
+
+        if (pkg.import) {
+            for (const uri of pkg.import) {
+                xml += `${i1}<cas:import>${this.escapeXmlText(uri)}</cas:import>\n`;
+            }
         }
 
         // hasProperty - configurable properties (e.g. dcterms:contributor, dcterms:license)

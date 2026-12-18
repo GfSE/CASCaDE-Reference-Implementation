@@ -2,6 +2,7 @@
 // Vite-built app, validating an actual ReqIF-to-CAS transformation against the production
 // SEF stylesheet served from public/assets/xslt/.
 import { test, expect } from '@playwright/test';
+import { DOMParser } from '@xmldom/xmldom';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -59,5 +60,11 @@ test.describe('Saxon-JS browser runtime (ReqIF transformation)', () => {
 
         expect(result).toBeTruthy();
         expect(result).toContain('aPackage');
+        const doc = new DOMParser().parseFromString(result, 'application/xml');
+        const imports = Array.from(doc.documentElement.childNodes)
+            .filter((node): node is ChildNode & Element => node.nodeType === 1)
+            .filter(node => node.localName === 'import' && node.namespaceURI === doc.documentElement.namespaceURI)
+            .map(node => node.textContent);
+        expect(imports).toEqual(['https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA_Semantic_Infrastructure.cas.jsonld']);
     });
 });

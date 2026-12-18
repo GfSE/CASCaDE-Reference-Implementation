@@ -6,12 +6,13 @@
  */
 /**
  * Compile all XSLT stylesheets in /src/utils/schemas/XSLT/ to SEF.JSON
- *  Authors: oskar.dungern@gfse.org
+ * Authors: oskar.dungern@gfse.org
  * 
  * This script:
  * 1. Finds all *.xsl files in the XSLT folder (recursively)
- * 2. Compiles each to *.sef.json using Saxon-JS xslt3 compiler
- * 3. Places the compiled files next to the source files
+ * 2. Updates each source stylesheet's xmlns:cas from DEF.casPath before compilation
+ * 3. Compiles each to *.sef.json using Saxon-JS xslt3 compiler
+ * 4. Places the compiled files next to the source files
  * 
  * Requirements:
  * - saxon-js package installed (npm install saxon-js)
@@ -25,6 +26,9 @@
 const { execSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const { require: requireTypeScript } = require('tsx/cjs/api');
+const { syncCasNamespace } = require('./update-xslt-namespace');
+const { DEF } = requireTypeScript('../packages/common/src/lib/definitions.ts', __filename);
 
 const XSLT_FOLDER = path.resolve(__dirname, '..', 'packages', 'vue', 'public', 'assets', 'xslt');
 
@@ -116,6 +120,10 @@ try {
         console.log(`   ${index + 1}. ${relativePath}`);
     });
 
+    // Update each source stylesheet's xmlns:cas from DEF.casPath before compilation,
+    // so both the source XSLT and compiled SEF use the application's CAS namespace.
+    xslFiles.forEach(xslPath => syncCasNamespace(xslPath, DEF.casPath));
+
     // Compile all files
     console.log('\n───────────────────────────────────────────────────────────');
     console.log('Starting compilation...');
@@ -162,6 +170,6 @@ try {
     console.log('   2. Check that .xsl files are valid XSLT 3.0');
     console.log('   3. Verify file permissions in XSLT folder\n');
 
-    // Don't fail the build
-    process.exit(0);
+    // A failed namespace update must not leave the build using stale stylesheets.
+    process.exit(1);
 }

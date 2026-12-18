@@ -1,10 +1,10 @@
 {
 	"compilerOptions": {
 		"target": "es2020",
-		"module": "esnext",
+		"module": "node16",
 		"strict": true,
 		"jsx": "preserve",
-		"moduleResolution": "node",
+		"moduleResolution": "node16",
 		"experimentalDecorators": true,
 		"skipLibCheck": true,
 		"resolveJsonModule": true,
@@ -18,9 +18,15 @@
 			"node"
 		],
 		"lib": [
-			"es2020"
+			"es2020",
+			"dom"
 		]
 	},
+	"include": [
+		"scripts/**/*.ts",
+		"tests/browser/**/*.ts",
+		"playwright.config.ts"
+	],
 	"exclude": [
 		"node_modules",
 		"dist"

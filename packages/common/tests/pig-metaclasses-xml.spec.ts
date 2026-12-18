@@ -259,6 +259,20 @@ describe('PIG Metaclasses XML Import', () => {
     });
 
     describe('Entity.setXML()', () => {
+        it('preserves nested SVG icons and plain text icons', () => {
+            const makeEntity = (icon: string) => new Entity().setXML(`
+                <cas:Entity xmlns:cas="https://example.org/cas#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dcterms="http://purl.org/dc/terms/" id="cas:Entity" rdf:type="owl:Class">
+                    <dcterms:title>Entity</dcterms:title><cas:icon>${icon}</cas:icon>
+                </cas:Entity>`);
+            const withSvg = makeEntity('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g class="outline"><polygon points="1,2 3,4 5,6"/></g></svg>');
+            expect(withSvg.status().ok).toBe(true);
+            expect(withSvg.icon?.value).toContain('<svg');
+            expect(withSvg.icon?.value).toContain('points="1,2 3,4 5,6"');
+            const withText = makeEntity('★');
+            expect(withText.status().ok).toBe(true);
+            expect(withText.icon?.value).toBe('★');
+        });
+
         it(`should import ${DEF.pfxNsMeta}Entity`, () => {
             const xmlInput = `
                 <${DEF.pfxNsMeta}Entity id="${DEF.pfxNsMeta}Entity" rdf:type="owl:Class">

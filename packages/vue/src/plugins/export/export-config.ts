@@ -5,6 +5,21 @@
  */
 import { IIdentifiable } from '@cascara/common/schema/pig/ts/pig-metaclasses';
 
+export interface ExportOption {
+    /** Key under which the checkbox's boolean value is passed to transformFn's optionValues */
+    key: string;
+    /** Label shown next to the checkbox */
+    label: string;
+    /** Default value of the checkbox (defaults to false) */
+    default?: boolean;
+}
+
+export const includeHostedOntologiesOption = {
+    key: 'includeHostedOntologies',
+    label: 'Include hosted ontologies',
+    default: false
+} satisfies ExportOption;
+
 /**
  * Describes everything that differs between the format-specific export dialogs
  * (JSON-LD, XML, Cypher, ...). The generic ExportBase component is driven
@@ -48,6 +63,9 @@ export interface ExportConfig {
      */
     transformFn: (pkg: any, optionValues?: Record<string, boolean>) => string | object;
 
+    /** Enable shared hosted-package filtering using the includeHostedOntologies option. */
+    filterHostedOntologies?: boolean;
+
     /**
      * Optional override to derive the default filename (without extension
      * handling) from a package. Defaults to LIB.makeFilename(pkg). Used both
@@ -60,14 +78,5 @@ export interface ExportConfig {
      * Optional list of checkboxes shown under an "Export Options" heading.
      * Leave undefined to hide the options section entirely.
      */
-    options?: {
-        /** Key under which the checkbox's boolean value is passed to transformFn's optionValues */
-        key: string;
-
-        /** Label shown next to the checkbox */
-        label: string;
-
-        /** Default value of the checkbox (defaults to false) */
-        default?: boolean;
-    }[];
+    options?: ExportOption[];
 }

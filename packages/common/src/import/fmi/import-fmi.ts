@@ -12,8 +12,9 @@
  *  - a raw modelDescription.xml (.xml).
  *
  * The model description is transformed with the FMI-to-CAS stylesheet into a
- * self-contained CAS package that embeds both a small 'fmi:' ontology layer and
- * the instance data extracted from the model.
+ * CAS package containing an 'fmi:' ontology layer and the model's instance data.
+ * The package imports the CASCaRA semantic infrastructure; callers staging imports
+ * must resolve that dependency before checking graph constraints.
  *
  * Authors: rakshit.mittal@uantwerpen.be
  */
@@ -23,6 +24,7 @@ import { PLI } from '../../lib/platform-independence';
 import { IRsp, Msg, Rsp } from '../../lib/messages';
 import { APackage } from '../../schema/pig/ts/pig-metaclasses';
 import { XmlImporter } from '../xml/import-xml';
+import { ImportOptions } from '../import-options';
 
 /**
  * FMI Importer
@@ -38,6 +40,7 @@ export class FmiImporter {
      * entries, each is transformed and instantiated separately (inner loop).
      *
      * @param source - File path (Node.js), URL, or File/Blob object (Browser)
+     * @param options - Use deferConstraintChecks only when the caller resolves imports and validates the complete graph - made for test cases
      * @returns array of IRsp, one per imported package (first item of each is APackage, rest are graph items)
      *
      * @example
@@ -49,7 +52,7 @@ export class FmiImporter {
      * const file = fileInput.files[0];
      * const results = await FmiImporter.import(file);
      */
-    static async import(source: string | File): Promise<IRsp<unknown>[]> {
+    static async import(source: string | File, options?: ImportOptions): Promise<IRsp<unknown>[]> {
         // Extract filename for validation and logging
         const filename = typeof source === 'string' ? source : source.name;
 
@@ -65,7 +68,7 @@ export class FmiImporter {
         // Obtain the modelDescription.xml content(s) (unzip .fmu, or read .xml directly)
         let xmlStringsToTransform: string[];
         if (isFmu) {
-            const rspXml = await this.extractModelDescription(source, filename);
+            const rspXml = await this.extractModelDescription(source, filename, options);
             if (!rspXml.ok) {
                 return [rspXml];
             }
@@ -80,7 +83,7 @@ export class FmiImporter {
 
         const results: IRsp<unknown>[] = [];
         for (const xmlToTransform of xmlStringsToTransform) {
-            results.push(await this.parseOne(xmlToTransform, filename));
+            results.push(await this.parseOne(xmlToTransform, filename, options));
         }
         return results;
     }
@@ -94,7 +97,7 @@ export class FmiImporter {
      * @returns IRsp containing array of TPigItem (first item is APackage, rest are graph items)
      * @private
      */
-    private static async parseOne(xmlToTransform: string, filename: string): Promise<IRsp<unknown>> {
+    private static async parseOne(xmlToTransform: string, filename: string, options?: ImportOptions): Promise<IRsp<unknown>> {
         // Security: size limit check
         if (xmlToTransform.length > this.maxSizeInput) {
             return Msg.create(
@@ -142,7 +145,7 @@ export class FmiImporter {
         }
 
         // Instantiate APackage from transformed XML
-        const aPackage = new APackage().setXML(xmlString);
+        const aPackage = new APackage().setXML(xmlString, options?.deferConstraintChecks ? { checkConstraints: [] } : undefined);
 
         // Write to file (platform-independent)
         // await PLI.writeFile(JSON.stringify(aPackage,null,2), "from-FMI.json");
@@ -160,7 +163,8 @@ export class FmiImporter {
      */
     private static async extractModelDescription(
         source: string | File,
-        filename: string
+        filename: string,
+        options?: ImportOptions
     ): Promise<IRsp<unknown>> {
         const rspBytes = await PLI.readFileAsBytes(source);
         if (!rspBytes.ok) {
@@ -185,7 +189,9 @@ export class FmiImporter {
             filename
         );
         if (rspOther.ok) {
-            await PLI.setAssets(PLI.toAssets(rspOther.response as { name: string; data: Uint8Array }[]));
+            const assets = PLI.toAssets(rspOther.response as { name: string; data: Uint8Array }[]);
+            if (options?.stageAssets) options.stageAssets(assets);
+            else if (!await PLI.setAssets(assets)) return Msg.create(660, filename, 'failed to persist archive assets');
         }
 
         return rsp;

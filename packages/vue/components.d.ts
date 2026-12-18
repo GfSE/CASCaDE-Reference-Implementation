@@ -20,6 +20,7 @@ declare module 'vue' {
     PageHome: typeof import('./src/components/PageHome.vue')['default']
     PageInterfaces: typeof import('./src/components/PageInterfaces.vue')['default']
     PageOntology: typeof import('./src/components/PageOntology.vue')['default']
+    PageReleaseNotes: typeof import('./src/components/PageReleaseNotes.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     UrlQueries: typeof import('./src/components/UrlQueries.vue')['default']

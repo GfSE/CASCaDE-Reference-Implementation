@@ -31,10 +31,6 @@ export type JsonArray = Array<JsonValue>
 export type tagIETF = string; // contains IETF language tag
 export type TISODateString = string;
 
-export interface INamespace {
-    tag: string; // e.g. a namespace tag, e.g. "cas:"
-    uri: string; // e.g. a namespace value, e.g. "https://product-information-graph.org/"
-}
 export interface IText {
     value: string;
 }
@@ -116,7 +112,7 @@ export class MultiLanguageText {
     }
 
     /** Sets (or adds, if not yet present) the text value for the given language. */
-    set(lang: tagIETF, value: string): void {
+    set(value: string, lang: tagIETF): void {
         const existing = this.texts.find(t => t.lang === lang);
         if (existing) {
             existing.value = value;
@@ -731,7 +727,7 @@ export const LIB = {
      * @returns True if the tag is a context ontology
      */
     isContext(tag: string): boolean {
-        return DEF.contextOntologies.some(ont => ont.tag === tag);
+        return DEF.foreignOntology.some(ont => ont.tag === tag);
     },
     /**
      * Check if an ID belongs to a context ontology
@@ -749,7 +745,7 @@ export const LIB = {
         }
 
         // Check if it's a full URI that starts with a context ontology URI
-        return DEF.contextOntologies.some(ont => id.startsWith(ont.uri));
+        return DEF.foreignOntology.some(ont => id.startsWith(ont.uri));
     },
     /**
      * Check if a tag is a hosted ontology
@@ -758,7 +754,7 @@ export const LIB = {
      * @returns True if the tag is a hosted ontology
      */
     isHostedOntology(tag: string): boolean {
-        return DEF.hostedOntologies.some(ont => ont.tag === tag);
+        return DEF.hostedOntology.some(ont => ont.tag === tag);
     },
     /**
      * Check if an ID belongs to a hosted ontology
@@ -776,7 +772,7 @@ export const LIB = {
         }
 
         // Check if it's a full URI that starts with a hosted ontology URI
-        return DEF.hostedOntologies.some(ont => id.startsWith(ont.uri));
+        return DEF.hostedOntology.some(ont => id.startsWith(ont.uri));
     },
     /**
      * Get the shape identifier for a term.
@@ -790,7 +786,7 @@ export const LIB = {
         const colonIndex = term.indexOf(':');
         if (colonIndex > 0) {
             const tag = term.substring(0, colonIndex + 1); // Include the colon
-            const ontology = DEF.hostedOntologies.find(ont => ont.tag === tag);
+            const ontology = DEF.hostedOntology.find(ont => ont.tag === tag);
             if (ontology) {
                 return ontology.uri + term.substring(colonIndex + 1);
             }

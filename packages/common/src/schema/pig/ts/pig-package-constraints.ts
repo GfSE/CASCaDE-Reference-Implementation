@@ -11,61 +11,44 @@
  * Copyright 2026 GfSE (https://gfse.org)
  * License and terms of use: Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  * 
- * This module validates cross-item constraints that cannot be checked at the level of individual items:
- * - Uniqueness of primary IDs across all items in a package
- * - Validity of instanceOf references in aProperty instances
- * - Validity of instanceOf references in aLink instances (aSourceLink, aTargetLink)
- * - Property occurrence validation (minCount, maxCount)
- * - enumerated properties and links validation
- * - enumeratedEndpoint consistency (Link classes)
- * - enumeratedTargetLink and enumeratedSourceLink reference validation
- * 
- * The constraints are documented in
+ * This module checks the selected package and its direct graph members against definitions
+ * available in the package, staged items, loaded items or the optional reference resolver.
+ * Checks are selected using ConstraintCheckType; by default all available checks run and the
+ * first error is returned.
+ *
+ * Implemented checks and their limits:
+ * - UniqueIds: direct graph item IDs must be present and distinct from each other and
+ *   from the package ID.
+ * - aProperty.instanceOf, aLink.instanceOf, anEntity.instanceOf, aRelationship.instanceOf,
+ *   aPackage.instanceOf: referenced classes must resolve to the expected item type. Unresolved
+ *   foreign ontology types are accepted unless requireLoadedTypes is set. The property check
+ *   also checks minCount/maxCount on graph entities and relationships, per language for
+ *   xs:string/xsd:string; it skips package occurrences and definitions with both counts zero.
+ * - Entity.specializes, Relationship.specializes, Property.specializes, Link.specializes,
+ *   Enumeration.specializes: resolved superclass references must have the same item type;
+ *   unresolved foreign ontology references are accepted. Cycles are not checked here.
+ * - enumeratedProperties and enumeratedLinks: instance properties and links must be listed
+ *   by their class or an ancestor; an undefined list permits all of that kind. A missing class
+ *   definition supplies no permitted members.
+ * - enumeratedEndpoints: resolved Link endpoints must not mix Enumeration and non-Enumeration
+ *   types. Missing endpoints, the number of endpoints and non-Enumeration types are not checked.
+ * - enumeratedLinkClasses: enumerated source and target links of Entity and Relationship
+ *   definitions must resolve to Link items.
+ * - ValueRanges: graph entity and relationship property values are checked against available
+ *   definitions for string length/pattern, numeric bounds and selected datatypes. Package
+ *   properties and missing definitions are skipped; invalid patterns are logged, not rejected.
+ * - enumeratedValues: target links are checked against enumerated value IDs when their Link
+ *   directly references an Enumeration with values. Other links are skipped.
+ * - NamespacePrefixes: checks prefixes in the IDs and references collected by that check,
+ *   not every possible field or recursively nested package.
+ *
+ * Not yet implemented here include specialization/composition cycle detection, consistency of
+ * specialized ranges and endpoint lists, enumeratedProperty target validation, general link
+ * endpoint and revision-aware validation, default-value validation, and enumeration datatype
+ * validation. Item-level constraints are handled separately by item/schema validation where supported.
+ * The metamodel requirements are documented in
  * - https://github.com/GfSE/CASCaDE-Metamodel/tree/main/Metamodel%20%5BCameo%5D/1_Source
  * - https://product-information-graph.org/doc/metamodel/latest/
- * 
- * List of constraint checks:
- * Phase 1 (critical):
- * ✅ Unique IDs
- * ✅ aProperty.instanceOf → Property
- * ✅ aLink.instanceOf → Link
- * ✅ anEntity and aRelationship class references
- * ✅ Entity and Relationship specializes references                                               
- * ✅ Instances are consistent with their classes:
- * ✅ - properties and links are enumerated
- * ✅ - occurrence (minCount, maxCount) with language-aware validation for xs:string
- * ✅ - value range
- * ✅ - reference to enumerated values (enumerations)
- * ✅ - enumeratedEndpoint in Link classes (all or none point to Enumerations)
- * ✅ - enumeratedTargetLink and enumeratedSourceLink → Link
- * Phase 2 (important):
- * ✅ namespace prefixes are defined in the context
- * ✅ check all classes wrt instanceOf (owl:Class, owl:DatatypeProperty, owl:ObjectProperty) --> done via schema validation
- *    check aPackage.instanceOf references and consistency with classes (similarly to anEntity)
- *    No cyclic specialization
- *    subProperty is consistent with specialization hierarchy (following the restrictions of OWL2)
- *    - the range of a subProperty must be included in the range of its superProperty
- *    subClass is consistent with specialization hierarchy (following the restrictions of OWL2)
- *    - a subClass has all properties and links of its superClass
- *    enumeratedProperty references
- *    Link endpoint compliance
- *    aLink must specify identifier and revision of the endpoints, if its class has revisionAware set to true
- * Phase 3 (useful):
- *    No cyclic composition of properties
- *    Check if defaultValue is consistent with the datatype of the property
- *    Relationship structure
- *    Referenced Enumerations have a datatype
- *    enumerations at the lowest specialization level must have datatype and enumerated values
- *    enumerated values as defined comply with the datatype of the enumeration class
- *    Entity and Relationship classes should not have configurable properties
- *         with the same name as a native property (e.g. skos:definition, dcterms:modified, ..)
- * Phase 4 (optional):
- *    Orphaned items
- *    - nodes without reference by an organizer AND
- *    - nodes without reference by a relationship
- *    Language tag consistency
- * ✅ Namespace usage --> covered by normalizeId()
- * ✅ Modification date validation --> covered by normalizeDateTime()
  *
  * To be discussed:
  * - Handling (error responses vs log messages)
@@ -79,7 +62,7 @@
 import { DEF, RE } from '../../../lib/definitions';
 import { IRsp, rspOK, Msg, LOG } from '../../../lib/messages';
 import { LIB } from "../../../lib/helpers";
-import { IAPackage, PigItem, PigItemType, PigItemTypeValue, TPigAnElement, TPigId, Enumeration, XsDataType, ASourceLink, ATargetLink } from './pig-metaclasses';
+import { IAPackage, PigItem, PigItemType, PigItemTypeValue, TPigItem, TPigAnElement, TPigId, Enumeration, XsDataType, ASourceLink, ATargetLink } from './pig-metaclasses';
 
 /**
  * Available constraint check types
@@ -90,10 +73,12 @@ export enum ConstraintCheckType {
     aLinkInstanceOf = 'aLinkInstanceOf',
     anEntityInstanceOf = 'anEntityInstanceOf',
     aRelationshipInstanceOf = 'aRelationshipInstanceOf',
+    aPackageInstanceOf = 'aPackageInstanceOf',
     EntitySpecializes = 'entitySpecializes',
     RelationshipSpecializes = 'relationshipSpecializes',
     PropertySpecializes = 'propertySpecializes',
     LinkSpecializes = 'linkSpecializes',
+    EnumerationSpecializes = 'enumerationSpecializes',
     enumeratedProperties = 'enumeratedProperties',
     enumeratedLinks = 'enumeratedLinks',
     enumeratedEndpoints = 'enumeratedEndpoints',
@@ -112,10 +97,12 @@ const allConstraintChecks: ConstraintCheckType[] = [
     ConstraintCheckType.aLinkInstanceOf,
     ConstraintCheckType.anEntityInstanceOf,
     ConstraintCheckType.aRelationshipInstanceOf,
+    ConstraintCheckType.aPackageInstanceOf,
     ConstraintCheckType.EntitySpecializes,
     ConstraintCheckType.RelationshipSpecializes,
     ConstraintCheckType.PropertySpecializes,
     ConstraintCheckType.LinkSpecializes,
+    ConstraintCheckType.EnumerationSpecializes,
     ConstraintCheckType.enumeratedProperties,
     ConstraintCheckType.enumeratedLinks,
     ConstraintCheckType.enumeratedEndpoints,
@@ -128,31 +115,25 @@ const allConstraintChecks: ConstraintCheckType[] = [
 /**
  * Check cross-item constraints for a package
  * @param pkg - Package to validate
- * @param checksToPerform - Optional list of checks to perform (default: all checks)
+ * @param options - Constraint selection and reference resolution options
  * @returns IRsp (rspOK on success, error IRsp on failure)
  */
 export function checkConstraintsForPackage(
     pkg: IAPackage,
     options?: {
-        /**
-         * List constraints to check; if not provided, all constraints are checked.
-         */
+        /** List constraints to check; if not provided, all constraints are checked. */
         checkConstraints?: ConstraintCheckType[];
-        /**
-         * Fallback lookup for the itemType of a referenced id that is not part of
-         * this package's own graph (e.g. a shared/global item, such as a CASCaRA
-         * base type like 'cas:Tree', that is cached but belongs to another package).
-         * Used by specializes/instanceOf reference checks so that cross-package
-         * references to already-known items are not flagged as missing.
-         * 
-         * resolveExternalItem is not needed when a package is self-contained,
-         * that is, all referenced items are present in its own graph.
-         */
-        resolveExternalItem?: (id: TPigId) => PigItemTypeValue | undefined;
+        /** Require instanceOf targets to resolve, including context ontology types. Default: false. */
+        requireLoadedTypes?: boolean;
+        /** Items from all packages staged in the current transaction. */
+        stagedItems?: readonly TPigItem[];
+        /** Previously loaded items, used when a reference is not found in the staged graph. */
+        loadedItems?: readonly TPigItem[];
+        /** Look up full referenced items absent from the supplied graphs. */
+        resolveItem?: (id: TPigId) => TPigItem | undefined;
     }
 ): IRsp {
     const checksSet = new Set(options?.checkConstraints ?? allConstraintChecks);
-    const resolveExternalItem = options?.resolveExternalItem;
 
     // 1. Check that all primary IDs are unique
     if (checksSet.has(ConstraintCheckType.UniqueIds)) {
@@ -160,59 +141,108 @@ export function checkConstraintsForPackage(
         if (!rsp.ok) return rsp;
     }
 
-    // Build a map of itemTypes by ID for quick lookup
-    const itemTypeById = buildItemTypeMap(pkg);
+    // Build the lookup map from lowest to highest priority: Map.set replaces an existing
+    // item with the same ID, so package members take precedence over staged items,
+    // which take precedence over loaded items. Only this package is checked.
+    const referenceById = new Map<TPigId, TPigItem>();
+    for (const item of options?.loadedItems ?? []) referenceById.set(item.id, item);
+    for (const item of options?.stagedItems ?? []) referenceById.set(item.id, item);
+    for (const item of pkg.graph) referenceById.set(item.id, item);
+
+    // Resolve referenced definitions and their dependencies before building the maps used by all checks.
+    if (options?.resolveItem) {
+        const pending: (TPigItem | IAPackage)[] = [pkg, ...referenceById.values()];
+        const attempted = new Set<TPigId>([pkg.id, ...referenceById.keys()]);
+        const addReference = (id: TPigId | undefined) => {
+            if (!id || attempted.has(id)) return;
+            attempted.add(id);
+            const item = options.resolveItem?.(id);
+            if (item) {
+                referenceById.set(id, item);
+                pending.push(item);
+            }
+        };
+        for (let i = 0; i < pending.length; i++) {
+            const item = pending[i];
+            addReference(item.specializes);
+            if (item.itemType === PigItemType.aPackage || item.itemType === PigItemType.anEntity || item.itemType === PigItemType.aRelationship) {
+                addReference(item.instanceOf);
+                if ('hasProperty' in item) {
+                    for (const property of item.hasProperty ?? []) addReference(property.instanceOf);
+                }
+                if ('hasTargetLink' in item) {
+                    for (const link of item.hasTargetLink ?? []) addReference(link.instanceOf);
+                }
+                if ('hasSourceLink' in item) {
+                    for (const link of item.hasSourceLink ?? []) addReference(link.instanceOf);
+                }
+            }
+            if ('enumeratedProperty' in item) {
+                for (const id of item.enumeratedProperty ?? []) addReference(id);
+            }
+            if ('enumeratedTargetLink' in item) {
+                for (const id of item.enumeratedTargetLink ?? []) addReference(id);
+            }
+            if ('enumeratedSourceLink' in item) {
+                for (const id of item.enumeratedSourceLink ?? []) addReference(id);
+            }
+            if ('enumeratedEndpoint' in item) {
+                for (const id of item.enumeratedEndpoint ?? []) addReference(id);
+            }
+        }
+    }
+    const referencePackage = { ...pkg, graph: Array.from(referenceById.values()) };
+    const itemTypeById = buildItemTypeMap(referencePackage);
+    itemTypeById.set(pkg.id, pkg.itemType);
+    const resolveType = (id: TPigId) => itemTypeById.get(id);
+    // Only an unresolved foreign ontology type may be accepted, and only when
+    // requireLoadedTypes is false or unset. Resolved types are still checked normally.
+    const allowUnresolvedType = (id: TPigId) => !options?.requireLoadedTypes && LIB.isContextId(id);
 
     // 2. Check aProperty.instanceOf references and minCount/maxCount
     if (checksSet.has(ConstraintCheckType.aPropertyInstanceOf)) {
-        const rsp = checkPropertyReferences(pkg, itemTypeById);
+        const rsp = checkPropertyReferences(pkg, resolveType, referencePackage, allowUnresolvedType);
         if (!rsp.ok) return rsp;
     }
 
     // 3. Check aLink.instanceOf references (aSourceLink and aTargetLink)
     if (checksSet.has(ConstraintCheckType.aLinkInstanceOf)) {
-        const rsp = checkLinkReferences(pkg, itemTypeById);
+        const rsp = checkLinkReferences(pkg, resolveType, allowUnresolvedType);
         if (!rsp.ok) return rsp;
     }
 
     // 4a. Check anEntity.instanceOf references
     if (checksSet.has(ConstraintCheckType.anEntityInstanceOf)) {
-        const rsp = checkReferences(pkg, PigItemType.anEntity, itemTypeById, 'instanceOf', resolveExternalItem);
+        const rsp = checkInstanceReferences(pkg, PigItemType.anEntity, PigItemType.Entity, resolveType, allowUnresolvedType);
         if (!rsp.ok) return rsp;
     }
-
     // 4b. Check aRelationship.instanceOf references
     if (checksSet.has(ConstraintCheckType.aRelationshipInstanceOf)) {
-        const rsp = checkReferences(pkg, PigItemType.aRelationship, itemTypeById, 'instanceOf', resolveExternalItem);
+        const rsp = checkInstanceReferences(pkg, PigItemType.aRelationship, PigItemType.Relationship, resolveType, allowUnresolvedType);
+        if (!rsp.ok) return rsp;
+    }
+    // 4c. Check the package's own instanceOf reference
+    if (checksSet.has(ConstraintCheckType.aPackageInstanceOf)) {
+        const rsp = checkInstanceOf(pkg.id, pkg.instanceOf, 'aPackage', 'Package', PigItemType.Entity, resolveType, allowUnresolvedType);
         if (!rsp.ok) return rsp;
     }
 
-    // 5a. Check Entity.specializes references
-    if (checksSet.has(ConstraintCheckType.EntitySpecializes)) {
-        const rsp = checkReferences(pkg, PigItemType.Entity, itemTypeById, 'specializes', resolveExternalItem);
-        if (!rsp.ok) return rsp;
-    }
-
-    // 5b. Check Relationship.specializes references
-    if (checksSet.has(ConstraintCheckType.RelationshipSpecializes)) {
-        const rsp = checkReferences(pkg, PigItemType.Relationship, itemTypeById, 'specializes', resolveExternalItem);
-        if (!rsp.ok) return rsp;
-    }
-
-    // 5c. Check Property.specializes
-    if (checksSet.has(ConstraintCheckType.PropertySpecializes)) {
-        const rsp = checkPropertyOrLinkReferences(pkg, PigItemType.Property, itemTypeById, 'specializes', resolveExternalItem);
-        if (!rsp.ok) return rsp;
-    }
-
-    // 5d. Check Link.specializes
-    if (checksSet.has(ConstraintCheckType.LinkSpecializes)) {
-        const rsp = checkPropertyOrLinkReferences(pkg, PigItemType.Link, itemTypeById, 'specializes', resolveExternalItem);
+    // 5. Check superclass references and itemType for each CASCaRA class type
+    const specializationChecks: [ConstraintCheckType, PigItemTypeValue][] = [
+        [ConstraintCheckType.EntitySpecializes, PigItemType.Entity],             // 5a. Entity.specializes
+        [ConstraintCheckType.RelationshipSpecializes, PigItemType.Relationship], // 5b. Relationship.specializes
+        [ConstraintCheckType.PropertySpecializes, PigItemType.Property],         // 5c. Property.specializes
+        [ConstraintCheckType.LinkSpecializes, PigItemType.Link],                 // 5d. Link.specializes
+        [ConstraintCheckType.EnumerationSpecializes, PigItemType.Enumeration]   // 5e. Enumeration.specializes
+    ];
+    for (const [check, type] of specializationChecks) {
+        if (!checksSet.has(check)) continue;
+        const rsp = checkReferences(pkg, type, resolveType);
         if (!rsp.ok) return rsp;
     }
 
     // Build class maps for eligibility checks
-    const elementById = buildClassMap(pkg);
+    const elementById = buildClassMap(referencePackage);
     // LOG.debug(`Built class map for eligibility checks: `, elementById);
 
     // 6a. Check enumerated properties in aPackage, anEntity and aRelationship instances
@@ -241,15 +271,15 @@ export function checkConstraintsForPackage(
 
     // 7a. Check value ranges for property values
     if (checksSet.has(ConstraintCheckType.ValueRanges)) {
-        const propertyMap = buildPropertyMap(pkg);
+        const propertyMap = buildPropertyMap(referencePackage);
         const rsp = checkValueRanges(pkg, propertyMap);
         if (!rsp.ok) return rsp;
     }
 
     // 7b. Check enumerated values
     if (checksSet.has(ConstraintCheckType.enumeratedValues)) {
-        const enumerationMap = buildEnumerationMap(pkg);
-        const targetLinkMap = buildTargetLinkMap(pkg, enumerationMap);
+        const enumerationMap = buildEnumerationMap(referencePackage);
+        const targetLinkMap = buildTargetLinkMap(referencePackage, enumerationMap);
         // LOG.debug(`Built enumeration map: `, enumerationMap);
         // LOG.debug(`Built target link map: `, targetLinkMap);
         const rsp = checkEnumeratedValues(pkg, enumerationMap, targetLinkMap);
@@ -831,46 +861,48 @@ function checkEnumeratedLinkClassReferences(
  * Check that all aProperty.instanceOf references point to pig:Property items
  * AND validate minCount/maxCount constraints
  * @param pkg - Package to validate
- * @param itemTypeMap - Map from ID to itemType for reference lookup
+ * @param resolveType - Look up the referenced item's type.
+ * @param referencePackage - Package containing the definitions used for cardinality checks.
+ * @param allowUnresolvedType - Accept an unresolved foreign ontology type only when requireLoadedTypes is unset or false.
  * @returns IRsp (rspOK on success, error on invalid reference)
  */
 function checkPropertyReferences(
     pkg: IAPackage,
-    itemTypeMap: Map<TPigId, PigItemTypeValue>
+    resolveType: (id: TPigId) => PigItemTypeValue | undefined,
+    referencePackage: IAPackage,
+    allowUnresolvedType: (id: TPigId) => boolean
 ): IRsp {
-    // Build property map for minCount/maxCount validation
-    const propertyMap = buildPropertyMap(pkg);
+    // Only explicitly enumerated properties are mandatory for a class; unrelated
+    // definitions in other packages must not impose their minimum on every instance.
+    const propertyMap = buildPropertyMap(referencePackage);
+    const classMap = buildClassMap(referencePackage);
 
-    for (let i = 0; i < pkg.graph.length; i++) {
-        const item = pkg.graph[i];
-        const itemType = (item as any).itemType;
-        const itemId = (item as any)['@id'] ?? (item as any).id;
-        // if (pkg.id == 'd:test-invalid-prop')
-        // LOG.debug(`checkPropertyReferences (1): `, pkg, itemType, itemId);
+    for (const item of [pkg, ...pkg.graph]) {
+        const itemType = item.itemType;
+        const itemId = item.id;
 
-        // Check AnEntity and aRelationship items
-        if ([PigItemType.anEntity, PigItemType.aRelationship].includes(itemType)) {
-            // LOG.debug(`Checking properties for AnEntity `, item);
-            if (Array.isArray((item as TPigAnElement).hasProperty)) {
-                // 1. Check instanceOf references
-                for (let j = 0; j < (item as TPigAnElement).hasProperty.length; j++) {
-                    const prop = (item as TPigAnElement).hasProperty[j];
-                    const checkResult = checkPropertyInstanceOf(prop, itemId, j, itemTypeMap);
-                    if (!checkResult.ok) {
-                        return checkResult;
-                    }
-                }
-
-                // 2. Check minCount/maxCount constraints
-                const occurrenceResult = checkPropertyOccurrence(
-                    itemId,
-                    (item as TPigAnElement).hasProperty,
-                    propertyMap
-                );
-                if (!occurrenceResult.ok) {
-                    return occurrenceResult;
-                }
+        if ([PigItemType.aPackage, PigItemType.anEntity, PigItemType.aRelationship].some(type => type === itemType)) {
+            const element = item as TPigAnElement;
+            const properties = element.hasProperty ?? [];
+            for (let j = 0; j < properties.length; j++) {
+                const checkResult = checkPropertyInstanceOf(properties[j], itemId, j, resolveType, allowUnresolvedType);
+                if (!checkResult.ok) return checkResult;
             }
+            if (itemType === PigItemType.aPackage) continue;
+
+            const applicable = new Set(properties.map(prop => prop.instanceOf));
+            const visited = new Set<TPigId>();
+            let classId: TPigId | undefined = element.instanceOf;
+            while (classId && !visited.has(classId)) {
+                visited.add(classId);
+                const definition = classMap.get(classId);
+                if (!definition) break;
+                for (const id of definition.enumeratedProperty ?? []) applicable.add(id);
+                classId = definition.specializes;
+            }
+            const definitions = new Map(Array.from(propertyMap).filter(([id]) => applicable.has(id)));
+            const occurrenceResult = checkPropertyOccurrence(itemId, properties, definitions);
+            if (!occurrenceResult.ok) return occurrenceResult;
         }
     }
 
@@ -949,7 +981,7 @@ function checkPropertyOccurrence(
     // Validate ALL properties in propertyMap, not just those that occur
     for (const [propClassId, propDef] of propertyMap) {
         const minCount = propDef.minCount ?? 0;
-        const maxCount = propDef.maxCount ?? 1;
+        const maxCount = propDef.maxCount ?? Infinity;
 
         // Skip validation if minCount and maxCount are both 0 (property not required and not allowed)
         if (minCount === 0 && maxCount === 0) {
@@ -1024,34 +1056,30 @@ function checkPropertyOccurrence(
  * @param prop - Property to validate
  * @param parentId - ID of parent item (for error messages)
  * @param propIndex - Index of property in parent's hasProperty array
- * @param itemTypeMap - Map for reference lookup
+ * @param resolveType - Look up the referenced item's type.
+ * @param allowUnresolvedType - Accept an unresolved foreign ontology type only when requireLoadedTypes is unset or false.
  * @returns IRsp (rspOK on success, error on invalid reference)
  */
 function checkPropertyInstanceOf(
     prop: any,
     parentId: string,
     propIndex: number,
-    itemTypeMap: Map<TPigId, PigItemTypeValue>
+    resolveType: (id: TPigId) => PigItemTypeValue | undefined,
+    allowUnresolvedType: (id: TPigId) => boolean
 ): IRsp {
     if (!prop.instanceOf) {
         return Msg.create(672, parentId, propIndex, 'missing instanceOf');
     }
 
-/*    // Skip validation for known ontology references (e.g., cas:, dcterms:)
-    if (referencesKnownOntology(prop.instanceOf)) {
-        return rspOK;
-    } */
-
-    // LOG.debug(`checkPropertyInstanceOf: checking instanceOf ${JSON.stringify(prop, null, 2)} for property at index ${propIndex} of parent ${parentId}`);
-    // LOG.debug(`checkPropertyInstanceOf: itemTypeMap = ${JSON.stringify(Array.from(itemTypeMap.entries()), null, 2)}`);
-
-    const targetType = itemTypeMap.get(prop.instanceOf);
+    const targetType = resolveType(prop.instanceOf);
     if (!targetType) {
-        return Msg.create(673, parentId, `hasProperty[${propIndex}]`, prop.instanceOf, 'not found in package');
+        // An unresolved foreign type is permitted only when strict type resolution is disabled.
+        if (allowUnresolvedType(prop.instanceOf)) return rspOK;
+        return Msg.create(673, parentId, `hasProperty[${propIndex}]`, prop.instanceOf, 'not found in loaded or staged graph');
     }
 
     if (targetType !== PigItemType.Property) {
-        return Msg.create(673, parentId, `hasProperty[${propIndex}]`, `expected ${DEF.pfxNsMeta}Property, found ${targetType}`);
+        return Msg.create(673, parentId, `hasProperty[${propIndex}]`, prop.instanceOf, `expected ${DEF.pfxNsMeta}Property, found ${targetType}`);
     }
 
     return rspOK;
@@ -1060,24 +1088,24 @@ function checkPropertyInstanceOf(
 /**
  * Check that all aLink.instanceOf references point to pig:Link items
  * @param pkg - Package to validate
- * @param itemTypeMap - Map from ID to itemType for reference lookup
+ * @param resolveType - Look up the referenced item's type.
+ * @param allowUnresolvedType - Accept an unresolved foreign ontology type only when requireLoadedTypes is unset or false.
  * @returns IRsp (rspOK on success, error on invalid reference)
  */
 function checkLinkReferences(
     pkg: IAPackage,
-    itemTypeMap: Map<TPigId, PigItemTypeValue>
+    resolveType: (id: TPigId) => PigItemTypeValue | undefined,
+    allowUnresolvedType: (id: TPigId) => boolean
 ): IRsp {
-    for (let i = 0; i < pkg.graph.length; i++) {
-        const item = pkg.graph[i];
-        const itemType = (item as any).itemType;
-        const itemId = (item as any)['@id'] ?? (item as any).id;
+    for (const item of [pkg, ...pkg.graph]) {
+        const itemType = item.itemType;
+        const itemId = item.id;
 
-        // Check AnEntity and aRelationship items (hasTargetLink)
-        if ([PigItemType.anEntity, PigItemType.aRelationship].includes(itemType)) {
+        if ([PigItemType.aPackage, PigItemType.anEntity, PigItemType.aRelationship].some(type => type === itemType)) {
             if (Array.isArray((item as TPigAnElement).hasTargetLink)) {
                 for (let j = 0; j < (item as TPigAnElement).hasTargetLink.length; j++) {
                     const link = (item as TPigAnElement).hasTargetLink[j];
-                    const checkResult = checkLinkInstanceOf(link, itemId, j, 'hasTargetLink', itemTypeMap);
+                    const checkResult = checkLinkInstanceOf(link, itemId, j, 'hasTargetLink', resolveType, allowUnresolvedType);
                     if (!checkResult.ok) {
                         return checkResult;
                     }
@@ -1093,7 +1121,7 @@ function checkLinkReferences(
             if (Array.isArray(rel.hasSourceLink)) {
                 for (let j = 0; j < rel.hasSourceLink.length; j++) {
                     const link = rel.hasSourceLink[j];
-                    const checkResult = checkLinkInstanceOf(link, itemId, j, 'hasSourceLink', itemTypeMap);
+                    const checkResult = checkLinkInstanceOf(link, itemId, j, 'hasSourceLink', resolveType, allowUnresolvedType);
                     if (!checkResult.ok) {
                         return checkResult;
                     }
@@ -1111,7 +1139,8 @@ function checkLinkReferences(
  * @param parentId - ID of parent item (for error messages)
  * @param linkIndex - Index of link in parent's link array
  * @param linkArrayName - Name of the link array (for error messages)
- * @param itemTypeMap - Map for reference lookup
+ * @param resolveType - Look up the referenced item's type.
+ * @param allowUnresolvedType - Accept an unresolved foreign ontology type only when requireLoadedTypes is unset or false.
  * @returns IRsp (rspOK on success, error on invalid reference)
  */
 function checkLinkInstanceOf(
@@ -1119,129 +1148,90 @@ function checkLinkInstanceOf(
     parentId: string,
     linkIndex: number,
     linkArrayName: string,
-    itemTypeMap: Map<TPigId, PigItemTypeValue>
+    resolveType: (id: TPigId) => PigItemTypeValue | undefined,
+    allowUnresolvedType: (id: TPigId) => boolean
 ): IRsp {
     if (!link.instanceOf) {
         return Msg.create(674, parentId, linkIndex, linkArrayName, 'missing instanceOf');
     }
 
-/*    // Skip validation for known ontology references (e.g., cas:, dcterms:)
-    if (referencesKnownOntology(link.instanceOf)) {
-        return rspOK;
-    } */
-
-    const targetType = itemTypeMap.get(link.instanceOf);
+    const targetType = resolveType(link.instanceOf);
     if (!targetType) {
-        return Msg.create(673, parentId, `hasLink[${linkIndex}]`, link.instanceOf, 'not found in package');
+        // An unresolved foreign type is permitted only when strict type resolution is disabled.
+        if (allowUnresolvedType(link.instanceOf)) return rspOK;
+        return Msg.create(673, parentId, `${linkArrayName}[${linkIndex}]`, link.instanceOf, 'not found in loaded or staged graph');
     }
 
     if (targetType !== PigItemType.Link) {
-        return Msg.create(673, parentId, `hasLink[${linkIndex}]`, link.instanceOf, `expected ${DEF.pfxNsMeta}Link, found ${targetType}`);
+        return Msg.create(673, parentId, `${linkArrayName}[${linkIndex}]`, link.instanceOf, `expected ${DEF.pfxNsMeta}Link, found ${targetType}`);
     }
 
     return rspOK;
 }
 
 /**
- * Check that Entity/Relationship references (instanceOf for instances or specializes for classes) point to valid items
- * @param pkg - Package to validate
- * @param itemTypeMap - Map from ID to itemType for reference lookup
- * @param refType - Type of reference to check: 'instanceOf' or 'specializes'
- * @returns IRsp (rspOK on success, error on invalid reference)
+ * Validate the directly referenced instance type, without traversing its ancestry.
+ * @param allowUnresolvedType - Accept an unresolved foreign ontology type only when requireLoadedTypes is unset or false.
  */
+function checkInstanceOf(
+    instanceId: TPigId,
+    classId: TPigId,
+    instanceKind: string,
+    classKind: string,
+    expectedType: PigItemTypeValue,
+    resolveType: (id: TPigId) => PigItemTypeValue | undefined,
+    allowUnresolvedType: (id: TPigId) => boolean
+): IRsp {
+    const targetType = resolveType(classId);
+    if (!targetType) {
+        // An unresolved foreign type is permitted only when strict type resolution is disabled.
+        if (allowUnresolvedType(classId)) return rspOK;
+        return Msg.create(687, instanceId, classId, classId, instanceKind, classKind);
+    }
+    if (targetType !== expectedType)
+        return Msg.create(688, instanceId, classId, instanceKind, `type '${classId}' is ${targetType}, expected ${expectedType}`);
+    return rspOK;
+}
+
+/**
+ * Check instanceOf references for the requested kind of graph item.
+ * @param allowUnresolvedType - Accept an unresolved foreign ontology type only when requireLoadedTypes is unset or false.
+ */
+function checkInstanceReferences(
+    pkg: IAPackage,
+    itemType: typeof PigItemType.anEntity | typeof PigItemType.aRelationship,
+    expectedType: typeof PigItemType.Entity | typeof PigItemType.Relationship,
+    resolveType: (id: TPigId) => PigItemTypeValue | undefined,
+    allowUnresolvedType: (id: TPigId) => boolean
+): IRsp {
+    for (let i = 0; i < pkg.graph.length; i++) {
+        const item = pkg.graph[i];
+        if (item.itemType !== itemType) continue;
+        if (!item.instanceOf) return Msg.create(674, item.id, i, 'instanceOf', 'missing instanceOf');
+        const isEntity = itemType === PigItemType.anEntity;
+        const rsp = checkInstanceOf(item.id, item.instanceOf, isEntity ? 'anEntity' : 'aRelationship',
+            isEntity ? 'Entity' : 'Relationship', expectedType, resolveType, allowUnresolvedType);
+        if (!rsp.ok) return rsp;
+    }
+    return rspOK;
+}
+
 function checkReferences(
     pkg: IAPackage,
-    itemType: PigItemTypeValue, // PigItemType.anEntity | PigItemType.aRelationship,
-    itemTypeMap: Map<TPigId, PigItemTypeValue>,
-    refType: 'instanceOf' | 'specializes',
-    resolveExternalItem?: (id: TPigId) => PigItemTypeValue | undefined
-): IRsp {
-    const chkInstanceOf = refType === 'instanceOf';
-
-    for (let i = 0; i < pkg.graph.length; i++) {
-        const item = pkg.graph[i];
-        const iType = item.itemType;
-        const iId = item.id;
-
-        if (iType == itemType) {
-            if ((chkInstanceOf && PigItem.isInstance(iType)) || (!chkInstanceOf && PigItem.isClass(iType))) {
-                // In case of a class, check that specializes points to a valid class of the same type (Entity or Relationship),
-                // in case of an instance, check that instanceOf points to a valid class (Entity or Relationship)
-                const refValue = item[refType];
-
-                if (!refValue) {
-                    // specializes is optional (can inherit from pig:Entity directly)
-                    if (!chkInstanceOf)
-                        continue;
-                    return Msg.create(674, iId, i, refType, `missing ${refType}`);
-                }
-
-                // Skip validation for PigItemType values or hosted/context ontology references
-                if (Object.values(PigItemType).includes(refValue as PigItemTypeValue) || LIB.isHostedOntologyId(refValue) || LIB.isContextId(refValue))
-                    continue;
-
-                // Expected type depends on whether we're checking instanceOf or specializes:
-                // - instanceOf: anEntity -> Entity, aRelationship -> Relationship
-                // - specializes: Entity -> Entity, Relationship -> Relationship
-                const expectedType = (itemType == PigItemType.Entity || itemType == PigItemType.anEntity) ? PigItemType.Entity : PigItemType.Relationship;
-                const targetType = itemTypeMap.get(refValue) ?? resolveExternalItem?.(refValue);
-                if (!targetType)
-                    return Msg.create(675, iId, i, refType, refValue, 'not found in package');
-                if (targetType !== expectedType)
-                    return Msg.create(675, iId, i, refType, refValue, `expected ${expectedType}, found ${targetType}`);
-            }
-            else
-                // The data has been validated by the schema, so this should not happen. It is assumed to be a programming error if it does:
-                throw new Error(`checkReferences: Unexpected itemType ${iType} for refType ${refType}`);
-        }
-    }
-
-    return rspOK;
-}
-
-/**
- * Check that Property/Link specializes references point to valid items
- * @param pkg - Package to validate
- * @param itemTypeMap - Map from ID to itemType for reference lookup
- * @param refType - Type of reference to check: currently only 'specializes'
- * @returns IRsp (rspOK on success, error on invalid reference)
- */
-function checkPropertyOrLinkReferences(
-    pkg: IAPackage,
     itemType: PigItemTypeValue,
-    itemTypeMap: Map<TPigId, PigItemTypeValue>,
-    refType: 'specializes',
-    resolveExternalItem?: (id: TPigId) => PigItemTypeValue | undefined
+    resolveType: (id: TPigId) => PigItemTypeValue | undefined
 ): IRsp {
     for (let i = 0; i < pkg.graph.length; i++) {
         const item = pkg.graph[i];
-        const iType = item.itemType;
-        const iId = item.id;
-
-        if (iType === itemType) {
-            const property = item;
-            const refValue = property[refType];
-
-            if (!refValue)
-                // specializes is optional (can inherit from pig:Property directly)
-                continue;
-
-            // Skip validation for PigItemType values or hosted/context ontology references
-            if (Object.values(PigItemType).includes(refValue as PigItemTypeValue) || LIB.isHostedOntologyId(refValue) || LIB.isContextId(refValue))
-                continue;
-
-            // Expected type depends on whether we're checking Property or Link:
-            // - Property.specializes -> Property
-            // - Link.specializes -> Link
-            const expectedType = (itemType == PigItemType.Property) ? PigItemType.Property : PigItemType.Link;
-            const targetType = itemTypeMap.get(refValue) ?? resolveExternalItem?.(refValue);
-            if (!targetType)
-                return Msg.create(675, iId, i, refType, refValue, 'not found in package');
-            if (targetType !== expectedType)
-                return Msg.create(675, iId, i, refType, refValue, `expected ${expectedType}, found ${targetType}`);
+        if (item.itemType !== itemType || !item.specializes) continue;
+        const targetType = resolveType(item.specializes);
+        if (!targetType) {
+            if (LIB.isContextId(item.specializes)) continue;
+            return Msg.create(675, item.id, i, 'specializes', item.specializes, 'not found in loaded or staged graph');
         }
+        if (targetType !== itemType)
+            return Msg.create(675, item.id, i, 'specializes', item.specializes, `expected ${itemType}, found ${targetType}`);
     }
-
     return rspOK;
 }
 
@@ -1254,6 +1244,20 @@ function checkPropertyOrLinkReferences(
 * @param propertyMap - Map of Property definitions
 * @returns IRsp (rspOK on success, error on constraint violation)
 */
+function isValidDate(value: string): boolean {
+    const match = /^(\d{4})-(\d{2})-(\d{2})(?:Z|([+-])(\d{2}):(\d{2}))?$/.exec(value);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const zoneHour = Number(match[5] ?? 0);
+    const zoneMinute = Number(match[6] ?? 0);
+    return year > 0 && month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1]
+        && zoneHour <= 14 && zoneMinute < 60 && (zoneHour < 14 || zoneMinute === 0);
+}
+
 function checkValueRanges(pkg: IAPackage, propertyMap: Map<TPigId, any>): IRsp {
     for (let i = 0; i < pkg.graph.length; i++) {
         const item = pkg.graph[i];
@@ -1313,20 +1317,25 @@ function checkValueRanges(pkg: IAPackage, propertyMap: Map<TPigId, any>): IRsp {
                 if (PigItem.isSupportedStringDatatype(datatype)) {
                     // Perform validation for each language-tagged value
                     // Check maxLength
-                    if (propDef.maxLength !== undefined && pVal.length > propDef.maxLength) {
+                    const length = Array.from(pVal).length;
+                    if (propDef.maxLength !== undefined && length > propDef.maxLength) {
                         return Msg.create(
                             679,
                             itemId,
                             j,
                             propClassId,
-                            `string length ${pVal.length} exceeds maxLength ${propDef.maxLength}`
+                            `string length ${length} exceeds maxLength ${propDef.maxLength}`
                         );
                     }
 
                     // Check pattern
                     if (propDef.pattern) {
                         try {
-                            const regex = new RegExp(propDef.pattern);
+                            // JavaScript's final $ also matches before a trailing newline; SHACL's does not.
+                            const pattern = /(^|[^\\])(\\\\)*\$$/.test(propDef.pattern)
+                                ? `${propDef.pattern.slice(0, -1)}(?![\\s\\S])`
+                                : propDef.pattern;
+                            const regex = new RegExp(pattern);
                             if (!regex.test(pVal)) {
                                 return Msg.create(
                                     679,
@@ -1386,7 +1395,7 @@ function checkValueRanges(pkg: IAPackage, propertyMap: Map<TPigId, any>): IRsp {
                             break;
                         case XsDataType.Date:
                         case XsDataType.DateTime:
-                            if (pVal && !RE.isoDateTime.test(pVal))
+                            if (!(datatype === XsDataType.Date ? isValidDate(pVal) : RE.isoDateTime.test(pVal)))
                                 return Msg.create(
                                     679,
                                     itemId,

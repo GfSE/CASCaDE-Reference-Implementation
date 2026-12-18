@@ -90,11 +90,11 @@
  */
 
 import { IRsp, rspOK, Msg, Rsp, LOG } from "../../../lib/messages";
-import { DEF, RE } from "../../../lib/definitions";
-import { LIB, INamespace, ILanguageText, IText, MultiLanguageText } from "../../../lib/helpers";
+import { DEF, RE, TUri, INamespace } from "../../../lib/definitions";
+import { JsonPrimitive, JsonValue, JsonObject, TISODateString } from "../../../lib/helpers";
+import { LIB, ILanguageText, IText, MultiLanguageText } from "../../../lib/helpers";
 import { MVF } from "../../../lib/mvf";
 import { PLI, NodeType } from "../../../lib/platform-independence";
-import { JsonPrimitive, JsonValue, JsonObject, TISODateString } from "../../../lib/helpers";
 import { SCH } from '../json/pig-schemata';
 import { checkConstraintsForPackage } from './pig-package-constraints';
 
@@ -777,15 +777,13 @@ abstract class AnElement extends Identifiable implements IAnElement {
                         const itemTypeValue = aProp.itemType /* || (item[nameItemType] && extractId(item[nameItemType])) */;
 
                         // Add the property with the key as its instanceOf reference
-                        if (itemTypeValue === PigItemType.aProperty /* || !itemTypeValue*/) {
-                            if (aProp.value !== undefined || aProp.composes) {
-                                configurables.push({
-                                    itemType: PigItemType.aProperty,
-                                    instanceOf: key,
-                                    value: aProp.value /*|| item['@value'] */,
-                                    composes: aProp.composes
-                                });
-                            }
+                        if (aProp.value !== undefined /*|| aProp.composes*/) {
+                            configurables.push({
+                                itemType: PigItemType.aProperty,
+                                instanceOf: key,
+                                value: aProp.value /*|| item['@value'] */
+                            //    composes: aProp.composes
+                            });
                             delete obj[key]; // remove processed property
                         }
                     }
@@ -797,15 +795,13 @@ abstract class AnElement extends Identifiable implements IAnElement {
                 // const nameItemType = `${DEF.pfxNsMeta}itemType`;
                 const itemTypeValue = aProp.itemType /* || (val[nameItemType] && extractId(val[nameItemType])) */;
 
-                if (itemTypeValue === PigItemType.aProperty /* || !itemTypeValue */) {
-                    if (aProp.value !== undefined || aProp.composes) {
-                        configurables.push({
-                            itemType: PigItemType.aProperty,
-                            instanceOf: key,
-                            value: aProp.value /*|| item['@value'] */,
-                            composes: aProp.composes
-                        });
-                    }
+                if (aProp.value !== undefined /*|| aProp.composes*/) {
+                    configurables.push({
+                        itemType: PigItemType.aProperty,
+                        instanceOf: key,
+                        value: aProp.value /*|| item['@value'] */,
+                    //    composes: aProp.composes
+                    });
                     delete obj[key]; // remove processed property
                 }
             }
@@ -1466,8 +1462,8 @@ export class ARelationship extends AnElement implements IARelationship {
 }
 // For packages:
 export interface IAPackage extends IAnElement {
-    instanceOf: TPigId;  // required for APackage according to JSON schema
     context?: INamespace[] | string | Record<string, string>;
+    import?: TUri[];  // array of package URIs that are imported (referenced) by this package
     graph: TPigItem[];
 }
 
@@ -1488,6 +1484,7 @@ export interface IAPackageProxy {
 
 export class APackage extends AnElement implements IAPackage {
     context?: INamespace[] | string | Record<string, string>;
+    import?: TUri[];
     graph: TPigItem[] = [];
 
     constructor() {
@@ -1568,7 +1565,7 @@ export class APackage extends AnElement implements IAPackage {
         for (const item of _pkg.graph) {
             // LOG.debug(`APackage.set: instantiating item ${JSON.stringify(item, null, 2)}`);
             const existingInstance = item?.id ? existingItems.get(item.id) : undefined;
-            const result = this.createItem(item, { defaultModified: _pkg.modified, source: 'any', existingInstance });
+            const result = this.createItem(item, { defaultModified: _pkg.modified, source: 'any', existingInstance, packageOptions: options, parentGraph: _pkg.graph });
             if (result.response)
                 instantiatedGraph.push(result.response as TPigItem);
 
@@ -1592,6 +1589,7 @@ export class APackage extends AnElement implements IAPackage {
         // Now set the package properties and instantiated graph (with errors if any)
         super.set(_pkg);
         this.context = _context;
+        this.import = _pkg.import;
         this.graph = instantiatedGraph;
 
         if (errors.length > 0) {
@@ -1611,6 +1609,7 @@ export class APackage extends AnElement implements IAPackage {
         const pkg = {
             ...super.get(),
             context: this.context,
+            import: this.import,
             graph: this.graph?.map(item => {
                 return item.get();
             })
@@ -1629,6 +1628,7 @@ export class APackage extends AnElement implements IAPackage {
         const pkg = {
             ...super.get(),
             context: this.context,
+            import: this.import,
             graph: this.graph?.map(item => ({ id: item.id, itemType: item.itemType }))
         } as IAPackage;
         return LIB.stripUndefinedAndNull(pkg);
@@ -1643,8 +1643,9 @@ export class APackage extends AnElement implements IAPackage {
      * Proxies that cannot be resolved (e.g. a referenced item failed to load) are skipped.
      * @param pkg - Package data with a proxy-only 'graph' array
      * @param resolveItem - Returns the already-instantiated item for a given id, if any
+     * @param loadedItems - Loaded items available for reference and definition lookups
      */
-    setWithProxies(pkg: IAPackage, resolveItem: (id: TPigId) => TPigItem | undefined): this {
+    setWithProxies(pkg: IAPackage, resolveItem: (id: TPigId) => TPigItem | undefined, loadedItems?: readonly TPigItem[]): this {
         const _pkg = LIB.stripUndefinedAndNull(pkg) as IAPackage;
         _pkg.modified = normalizeDateTime(_pkg.modified) || new Date().toISOString();
 
@@ -1667,11 +1668,12 @@ export class APackage extends AnElement implements IAPackage {
         // so fall back to the resolver for items not found in this package's own graph:
         const pkgValidation = this.validate(
             { ..._pkg, graph: resolvedGraph.map(itm => (itm as any).get()) },
-            { resolveExternalItem: (id: TPigId) => (resolveItem(id) as any)?.itemType }
+            { loadedItems, resolveItem }
         );
 
         super.set(_pkg);
         this.context = _context;
+        this.import = _pkg.import;
         this.graph = resolvedGraph;
         this.lastStatus = pkgValidation;
 
@@ -1984,6 +1986,7 @@ export class APackage extends AnElement implements IAPackage {
         let json = { ...itemLD };
 
         // 1. Rename JSON-LD tags to internal format (@id → id, etc.)
+        //    This MUST include all native attributes according to the metamodel.
         json = MVF.renameJsonTags(json as JsonValue, MVF.fromJSONLD, { mutate: false });
 
         // 2. Replace id-objects with id-strings
@@ -2171,7 +2174,15 @@ export class APackage extends AnElement implements IAPackage {
 
             // When transforming individual items, use setXML which internally calls xmlToJson and then set();
             // but here we already have JSON from xmlToJson, so call set() directly:
-            (itm as any).set(item);
+            if (itm instanceof APackage) {
+                // Nested packages can resolve references against the incoming parent graph.
+                const packageOptions = {
+                    ...options?.packageOptions,
+                    stagedItems: [...(options?.packageOptions?.stagedItems ?? []), ...(options?.parentGraph ?? [])]
+                };
+                itm.set(item, packageOptions);
+            }
+            else (itm as any).set(item);
 
             // Check if instantiation was successful
             const status = (itm as any).status();
@@ -2458,6 +2469,7 @@ function xmlToJson(xml: stringXML): IRsp<unknown> {
  * - PIG instances (anEntity, aRelationship)
  * - Configurable properties (cas:aProperty)
  * - Configurable links (cas:aSourceLink, cas:aTargetLink)
+ * - Package imports (cas:import and owl:imports), including rdf:resource URIs
  * 
  * @param xmlElement - XML DOM Element to convert
  * @returns JSON representation of the element
@@ -2518,6 +2530,18 @@ function xmlElementToJson(xmlElement: ElementXML): JsonObject {
         if (child.nodeType === NodeType.ELEMENT_NODE) {
             const childElement = child as ElementXML;
             const childTagName = childElement.tagName;
+
+            // import (cas:import and owl:imports as defined in mvf.ts), including rdf:resource URIs
+            if (tagName === PigItemType.aPackage && MVF.mapTerm(childTagName, MVF.fromXML) === 'import') {
+                const imports = (result.import ??= []) as JsonValue[];
+                const text = childElement.textContent?.trim() ?? '';
+                const hasResource = childElement.hasAttributeNS('http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'resource');
+                const resource = childElement.getAttributeNS('http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'resource');
+                const hasElements = Array.from(childElement.childNodes).some(node => node.nodeType === NodeType.ELEMENT_NODE);
+                // Ambiguous or nested values must fail URI validation rather than be silently discarded.
+                imports.push(hasElements || (hasResource && text) ? '' : hasResource ? (resource ?? '').trim() : text);
+                continue;
+            }
 
             // Special handling for configurable properties and links of instances (anEntity, aRelationship, aPackage)
             if (childTagName === PigItemType.aProperty) {
@@ -2638,7 +2662,11 @@ function xmlElementToJson(xmlElement: ElementXML): JsonObject {
             }
             // IText wrapper for icon and perhaps other fields:
             else if (needsIText) {
-                result[propertyName] = { value: childText };
+                const hasSvgIcon = propertyName === 'icon' && Array.from(elem.childNodes).some(node =>
+                    node.nodeType === NodeType.ELEMENT_NODE && (node as ElementXML).localName === 'svg' &&
+                    (node as ElementXML).namespaceURI === 'http://www.w3.org/2000/svg'
+                );
+                result[propertyName] = { value: hasSvgIcon ? PLI.innerHTML(elem).trim() : childText };
             }
             // Regular fields
             else {

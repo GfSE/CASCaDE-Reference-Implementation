@@ -38,6 +38,7 @@ import { DEF } from '../../lib/definitions';
 import { JsonObject, JsonValue, JsonArray } from '../../lib/helpers';
 import { LOG } from '../../lib/messages';
 import { MVF } from '../../lib/mvf';
+import { owlTypeForItemType } from '../owl-type';
 import {
     TPigId, TPigItem, PigItem, PigItemType, /*PigItemTypeValue, */
     AnEntity, APackage, ARelationship,
@@ -328,19 +329,22 @@ class GetJSONLD {
         const grouped = new Map<TPigId, JsonObject[]>();
 
         for (const cfg of cfgs) {
-            const propValue: Record<string, JsonValue> = {
-                [`${DEF.pfxNsMeta}itemType`]: { ['@id']: cfg.itemType } as JsonObject
-            };
+            // LOG.debug('xConfigurables: processing cfg', cfg.itemType, cfg.value, cfg.idRef);
+            const propValue: Record<string, JsonValue> =
+                [PigItemType.aSourceLink, PigItemType.aTargetLink].includes(cfg.itemType) ?
+                    {[`${DEF.pfxNsMeta}itemType`] : { ['@id']: cfg.itemType } as JsonObject}
+                    // additional properties cannot be added to @value ...
+                    // so on import we will indirectly derive the itemType from the presence of @value
+                  : { };
 
-            // Add value if present (only for AProperty)
-            if ('value' in cfg && cfg.value !== undefined) {
+            // Add value if present (for aProperty)
+            if (cfg.value !== undefined)
                 propValue['@value'] = cfg.value;
-            }
-
-            // Add idRef if present
-            if (cfg.idRef !== undefined) {
+            // Add idRef if present (for aSourceLink or aTargetLink)
+            else if (cfg.idRef !== undefined)
                 propValue['@id'] = cfg.idRef;
-            }
+            else
+                throw new Error(`Invalid configurable: ${cfg.id} has neither value nor idRef`);
 
             const key = cfg.instanceOf as TPigId;
             if (!grouped.has(key)) {
@@ -506,6 +510,8 @@ class GetJSONLD {
         // options?: IOptionsJSONLD
     ): JsonObject {
         const jld = MVF.renameJsonTags(itm.get() as unknown as JsonObject, MVF.toJSONLD, { mutate: false }) as JsonObject;
+        const owlType = owlTypeForItemType(itm.itemType);
+        if (owlType) jld['@type'] = owlType;
         return this.makeIdObjects(jld) as JsonObject;
     }
 }

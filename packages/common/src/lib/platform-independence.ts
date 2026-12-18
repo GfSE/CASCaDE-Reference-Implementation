@@ -338,12 +338,12 @@ export const PLI = {
                     return Msg.create(693, source, msg);
                 }
             }
-            // assume Node path: dynamic import to avoid bundling 'fs' into browser build
+            // Assume a Node path; the browser build replaces the Node filesystem adapter.
             if (this.isNodeEnv()) {
                 try {
-                    const { readFile } = await import('fs/promises');
+                    const { readTextFile } = await import('./node-file-system');
 
-                    const data = await readFile(source, { encoding: 'utf8' });
+                    const data = await readTextFile(source);
                     return Rsp.create(0, data, 'text');
 
                 } catch (e: unknown) {
@@ -392,11 +392,11 @@ export const PLI = {
                     return Msg.create(693, source, msg);
                 }
             }
-            // assume Node path: dynamic import to avoid bundling 'fs' into browser build
+            // Assume a Node path; the browser build replaces the Node filesystem adapter.
             if (this.isNodeEnv()) {
                 try {
-                    const { readFile } = await import('fs/promises');
-                    const data = await readFile(source);
+                    const { readBinaryFile } = await import('./node-file-system');
+                    const data = await readBinaryFile(source);
                     return Rsp.create(0, new Uint8Array(data), 'arraybuffer');
                 } catch (e: unknown) {
                     const msg = e instanceof Error ? e.message : String(e);
@@ -801,9 +801,9 @@ export const PLI = {
             // Node.js environment
             if (this.isNodeEnv()) {
                 try {
-                    const { writeFile } = await import('fs/promises');
+                    const { writeBinaryFile } = await import('./node-file-system');
                     const buffer = Buffer.from(await blob.arrayBuffer());
-                    await writeFile(filename, buffer);
+                    await writeBinaryFile(filename, buffer);
                     return Msg.create(0, filename, 'text');
                 } catch (e: unknown) {
                     const msg = e instanceof Error ? e.message : String(e);

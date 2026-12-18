@@ -4,7 +4,6 @@
             <!-- Contributors Column -->
             <v-col cols="6" class="d-flex">
                 <v-sheet border="md"
-                         color="surface-light"
                          rounded="lg"
                          class="credits-sheet">
                     <h2 class="column-title">Contributors</h2>
@@ -21,7 +20,6 @@
             <!-- Software Column -->
             <v-col cols="6" class="d-flex">
                 <v-sheet border="md"
-                         color="surface-light"
                          rounded="lg"
                          class="credits-sheet">
                     <h2 class="column-title">Software Used</h2>
@@ -31,7 +29,7 @@
                             below. These are fine pieces of software and we gratefully thank the authors for
                             their effort.
                         </p>
-                        <v-table density="compact">
+                        <v-table density="compact" class="bg-transparent">
                             <thead>
                                 <tr>
                                     <th>Name</th>
@@ -74,14 +72,14 @@
                     { name: 'Vue.js', url: 'https://vuejs.org/', purpose: 'UI framework', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
                     { name: 'Vuetify', url: 'https://vuetifyjs.com/', purpose: 'Material component library', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
                     { name: 'Vue Router', url: 'https://router.vuejs.org/', purpose: 'Client-side routing', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
-                    { name: 'TypeScript', url: 'https://www.typescriptlang.org/', purpose: 'Typed JavaScript', license: 'Apache-2.0', licenseUrl: 'https://opensource.org/licenses/Apache-2.0' },
-                    { name: 'Vite', url: 'https://vitejs.dev/', purpose: 'Build tool / dev server', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
                     { name: 'Ajv', url: 'https://ajv.js.org/', purpose: 'JSON Schema validation', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
                     { name: 'Mermaid', url: 'https://mermaid.js.org/', purpose: 'Diagram and chart rendering', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
                     { name: 'Saxon-JS', url: 'https://www.saxonica.com/saxon-js/', purpose: 'XSLT/XPath processing', license: 'MPL-2.0', licenseUrl: 'https://opensource.org/licenses/MPL-2.0' },
+                    { name: 'TypeScript', url: 'https://www.typescriptlang.org/', purpose: 'Typed JavaScript', license: 'Apache-2.0', licenseUrl: 'https://opensource.org/licenses/Apache-2.0' },
+                    { name: 'ESLint', url: 'https://eslint.org/', purpose: 'Code linting', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
+                    { name: 'Vite', url: 'https://vitejs.dev/', purpose: 'Build tool / dev server', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
                     { name: 'Jest', url: 'https://jestjs.io/', purpose: 'Unit testing framework', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
                     { name: 'Playwright', url: 'https://playwright.dev/', purpose: 'End-to-end testing', license: 'Apache-2.0', licenseUrl: 'https://opensource.org/licenses/Apache-2.0' },
-                    { name: 'ESLint', url: 'https://eslint.org/', purpose: 'Code linting', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' },
                     { name: 'npm', url: 'https://www.npmjs.com/', purpose: 'Package management', license: 'Artistic-2.0', licenseUrl: 'https://opensource.org/licenses/Artistic-2.0' },
                     { name: 'Node.js', url: 'https://nodejs.org/', purpose: 'JavaScript runtime', license: 'MIT', licenseUrl: 'https://opensource.org/licenses/MIT' }
                 ]
@@ -95,6 +93,7 @@
     .credits-sheet {
         width: 100%;
         min-width: 0;
+        background-color: #fff !important;
     }
 
     .credits-sheet :deep(table) {

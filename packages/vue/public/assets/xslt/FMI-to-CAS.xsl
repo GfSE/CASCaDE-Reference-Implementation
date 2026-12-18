@@ -14,13 +14,13 @@
 -->
 <xsl:stylesheet version="2.0"
     xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-    xmlns:cas="http://product-information-graph.org"
+    xmlns:cas="https://product-information-graph.org/semantic-infrastructure/2026-12-17/"
     xmlns:fmi="https://fmi-standard.org/ontology#"
     xmlns:dcterms="http://purl.org/dc/terms/"
     xmlns:skos="http://www.w3.org/2004/02/skos/core#"
     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
     xmlns:sh="http://www.w3.org/ns/shacl#"
-    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema#"
     xmlns:owl="http://www.w3.org/2002/07/owl#">
 
     <xsl:output method="xml" encoding="UTF-8" indent="yes" standalone="yes"/>
@@ -94,6 +94,7 @@
             <dcterms:modified>
                 <xsl:value-of select="$modified"/>
             </dcterms:modified>
+            <cas:import>https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA_Semantic_Infrastructure.cas.jsonld</cas:import>
             <graph>
                 <xsl:call-template name="emit-ontology"/>
                 <xsl:call-template name="emit-instances"/>
@@ -1580,9 +1581,9 @@
         <xsl:for-each select="$md/*[local-name()='ModelStructure']//*[@index or @valueReference]">
             <xsl:variable name="uPos" select="position()"/>
             <xsl:variable name="ownerIsVR" select="boolean(@valueReference) and not(@index)"/>
-            <xsl:variable name="ownerPos" select="if ($ownerIsVR)
+            <xsl:variable name="ownerPos" xmlns:xsd="http://www.w3.org/2001/XMLSchema" select="if ($ownerIsVR)
                 then (for $i in 1 to count($vars) return if (string($vars[$i]/@valueReference) = string(@valueReference)) then $i else ())[1]
-                else xs:integer(@index)"/>
+                else xsd:integer(@index)"/>
             <xsl:variable name="structureKind" select="if (local-name() = 'Unknown') then local-name(..) else local-name()"/>
             <xsl:variable name="depTokens" select="tokenize(normalize-space(@dependencies), '\s+')"/>
             <xsl:variable name="kindTokens" select="tokenize(normalize-space(@dependenciesKind), '\s+')"/>
@@ -1591,9 +1592,9 @@
                     <xsl:variable name="tok" select="."/>
                     <xsl:variable name="depIdx" select="position()"/>
                     <xsl:if test="string-length($tok) &gt; 0">
-                        <xsl:variable name="depPos" select="if ($ownerIsVR)
+                        <xsl:variable name="depPos" xmlns:xsd="http://www.w3.org/2001/XMLSchema" select="if ($ownerIsVR)
                             then (for $i in 1 to count($vars) return if (string($vars[$i]/@valueReference) = $tok) then $i else ())[1]
-                            else xs:integer($tok)"/>
+                            else xsd:integer($tok)"/>
                         <xsl:if test="exists($depPos)">
                             <cas:aRelationship rdf:type="fmi:dependsOn" id="dep-u{$uPos}-{$depIdx}">
                                 <dcterms:modified>

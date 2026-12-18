@@ -7,7 +7,7 @@ import * as path from 'path';
 
 const dataDir = path.resolve(__dirname, '../../packages/common/data/JSON-LD');
 const ALICE = path.join(dataDir, '11/Alice_works_for_ACME.cas.jsonld');
-const VEHICLE = path.join(dataDir, '22/Small Autonomous Vehicle.cas.jsonld');
+const VEHICLE = path.join(dataDir, '22/Small_Autonomous_Vehicle.cas.jsonld');
 
 // The colours required for instances, types and (not required, but shown) items which are not available:
 const LIGHT_YELLOW = 'rgb(255, 255, 153)';
@@ -164,10 +164,12 @@ test.describe('Graph page (Mermaid rendering in a real browser)', () => {
         await importPackage(page, ALICE);
         await openGraphPage(page);
 
-        // The outline lists the document of the package and the types which a graph can be shown for:
+        // The outline lists the document and the actual type roots, without synthetic folders:
         await expect(outlineItem(page, 'd:Alice_works_for_ACME')).toHaveText('Alice works for ACME');
-        await expect(outlineItem(page, 'folder:cas:Entity')).toHaveText('Entity');
-        await expect(outlineItem(page, 'folder:cas:Relationship')).toHaveText('Relationship');
+        await expect(outlineItem(page, 'cas:Organizer')).toHaveText('Organizer');
+        await expect(outlineItem(page, 'cas:WorksFor')).toHaveText('works for');
+        await expect(outlineItem(page, 'folder:cas:Entity')).toHaveCount(0);
+        await expect(outlineItem(page, 'folder:cas:Relationship')).toHaveCount(0);
 
         // Select 'Alice' within the package:
         await outlineItem(page, 'd:Alice_works_for_ACME').click();
@@ -382,7 +384,6 @@ test.describe('Graph page (Mermaid rendering in a real browser)', () => {
         await expect(caption(page)).toHaveText(/^Alice \(Person\) . 4 nodes, 4 edges$/);
 
         // The same applies to a Relationship selected in the outline:
-        await outlineItem(page, 'folder:cas:Relationship').click();
         await outlineItem(page, 'cas:WorksFor').click();
         await expect(page.locator('.graph-hint')).toContainText('Switch on "Expanded" to see it.');
         await expandedSwitch(page).check();
@@ -402,8 +403,9 @@ test.describe('Graph page (Mermaid rendering in a real browser)', () => {
         await importPackage(page, VEHICLE);
         await openGraphPage(page);
 
-        // A type with many instances, selected in the folder of its metaclass:
-        await outlineItem(page, 'folder:cas:Entity').click();
+        // A type with many instances, selected below its specialized type:
+        await outlineItem(page, 'cas:Entity').click();
+        await outlineItem(page, 'SpecIF:ModelElement').click();
         await outlineItem(page, 'FMC:Actor').click();
         await expect(caption(page)).toContainText('Actor (Entity)');
         await page.getByRole('button', { name: 'Radius 2' }).click();

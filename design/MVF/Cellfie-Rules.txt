@@ -1,0 +1,23 @@
+Rules to convert CSV to RDF using CellFie in Protégé:
+
+Individual: @A*
+  Types: mvf:MVFEntry
+  Facts: 
+    mvf:isMemberOf :MeinFachDictionary,
+    mvf:hasDescription @B*
+
+Individual: @A*(mm:prepend("Term_DE_"))
+  Types: mvf:VocabularyEntry
+  Facts: 
+    mvf:hasMVFEntry @A*,
+    mvf:isMemberOf :Vocab_DE,
+    mvf:hasName @C*,
+    mvf:hasDefinition @D*
+
+Individual: @A*(mm:prepend("Term_EN_"))
+  Types: mvf:VocabularyEntry
+  Facts: 
+    mvf:hasMVFEntry @A*,
+    mvf:isMemberOf :Vocab_EN,
+    mvf:hasName @E*,
+    mvf:hasDefinition @F*

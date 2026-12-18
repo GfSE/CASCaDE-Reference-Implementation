@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+
+    <!-- Main MVF Ontology -->
+    <uri name="https://omg.org" uri="MultipleVocabularyFacility.ttl"/>
+    
+    <!-- Optional MVF Extensions (ISO 1087 & SKOS Mapping) -->
+    <uri name="https://omg.org" uri="ISO1087-VocabularyForTerminology.ttl"/>
+    <uri name="https://omg.org" uri="MVFtoSKOSMapping.ttl"/>
+
+    <!-- OMG Commons Dependencies imported by MVF -->
+    <uri name="https://omg.org" uri="commons/AnnotationVocabulary.ttl"/>
+    <uri name="https://omg.org" uri="commons/Classifiers.ttl"/>
+    <uri name="https://omg.org" uri="commons/Collections.ttl"/>
+    <uri name="https://omg.org" uri="commons/ContextualDesignators.ttl"/>
+    <uri name="https://omg.org" uri="commons/Designators.ttl"/>
+    <uri name="https://omg.org" uri="commons/TextDatatype.ttl"/>
+</catalog>

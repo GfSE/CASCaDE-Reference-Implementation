@@ -4,11 +4,15 @@
         <v-card>
             <v-card-title>{{ config.dialogTitle }}</v-card-title>
             <v-card-text>
-                <v-alert v-if='packageCount === 0' type='warning' class='mb-4'>
+                <v-alert v-if='availablePackageCount === 0' type='warning' class='mb-4'>
                     No packages available in cache. Please import packages first.
                 </v-alert>
                 <div v-else>
-                    <p class='mb-4'>{{ packageCount }} package(s) will be exported.</p>
+                    <v-alert v-if='selectionError' type='error' class='mb-4'>{{ selectionError }}</v-alert>
+                    <v-alert v-else-if='packageCount === 0' type='warning' class='mb-4'>
+                        Nothing to export with the selected options.
+                    </v-alert>
+                    <p v-else class='mb-4'>{{ packageCount }} package(s) will be exported.</p>
                     <v-text-field
                         v-model='filename'
                         label='Filename'
@@ -84,7 +88,8 @@ import { PLI } from '@cascara/common/lib/platform-independence';
 import { LIB } from '@cascara/common/lib/helpers';
 import { LOG } from '@cascara/common/lib/messages';
 import { ExportConfig } from '@/plugins/export/export-config';
-import { PigItemType } from '@cascara/common/schema/pig/ts/pig-metaclasses';
+import { selectExportPackages } from '@/plugins/export/select-export-packages';
+import { APackage, PigItemType } from '@cascara/common/schema/pig/ts/pig-metaclasses';
 
 /**
  * Generic export dialog, driven by a format-specific ExportConfig (see export-config.ts).
@@ -102,7 +107,6 @@ import { PigItemType } from '@cascara/common/schema/pig/ts/pig-metaclasses';
         return {
             dialog: false,
             filename: '',
-            packageCount: 0,
             isExporting: false,
             errorMessage: '',
             successMessage: '',
@@ -119,6 +123,26 @@ import { PigItemType } from '@cascara/common/schema/pig/ts/pig-metaclasses';
         };
     },
     computed: {
+        availablePackageCount(): number {
+            return ItemCache().packages.length;
+        },
+        packageSelection(): { packages: APackage[]; error: string } {
+            const config = this.config as ExportConfig;
+            try {
+                return {
+                    packages: selectExportPackages(ItemCache().packages, !!config.filterHostedOntologies, !!this.optionValues.includeHostedOntologies),
+                    error: ''
+                };
+            } catch (error) {
+                return { packages: [], error: `Cannot select packages for export: ${error instanceof Error ? error.message : String(error)}` };
+            }
+        },
+        packageCount(): number {
+            return this.packageSelection.packages.length;
+        },
+        selectionError(): string {
+            return this.packageSelection.error;
+        },
         isFilenameValid(): boolean {
             const fn = this.filename as string;
             const config = this.config as ExportConfig;
@@ -143,11 +167,9 @@ import { PigItemType } from '@cascara/common/schema/pig/ts/pig-metaclasses';
             });
             this.optionValues = initialOptions;
 
-            // Get packages and update count (already loaded from storage at app startup)
-            const cache = ItemCache();
-            const pkgs = cache.packages;
-
-            this.packageCount = pkgs.length;
+            // Prefer a selected package for the default filename, falling back to any loaded package.
+            const pkgs = this.packageSelection.packages;
+            const filenamePackages = pkgs.length ? pkgs : ItemCache().packages;
 
             // The export is always a ZIP archive (one entry per package). Its
             // filename carries both the format-specific extension and '.zip'
@@ -155,9 +177,9 @@ import { PigItemType } from '@cascara/common/schema/pig/ts/pig-metaclasses';
             // filters it correctly (see accept/validExtensions of the matching
             // import dialog) - enabling a lossless export/import roundtrip.
             const zipExtension = `${config.validExtensions[0]}.zip`;
-            if (LIB.isArrayWithContent(pkgs)) {
+            if (filenamePackages.length > 0) {
                 // Use toRaw to unwrap Pinia's reactive proxy
-                const firstPackage = toRaw(pkgs[0]);
+                const firstPackage = toRaw(filenamePackages[0]);
 
                 // Derive filename from package title or ID and remove invalid characters:
                 const sanitized = config.getDefaultFilename
@@ -244,8 +266,13 @@ import { PigItemType } from '@cascara/common/schema/pig/ts/pig-metaclasses';
             const config = this.config as ExportConfig;
 
             try {
-                const cache = ItemCache();
-                const pkgs = cache.packages;
+                const selection = this.packageSelection;
+                if (selection.error) throw new Error(selection.error);
+                const pkgs = selection.packages;
+                if (pkgs.length === 0) {
+                    this.errorMessage = 'Nothing to export with the selected options.';
+                    return;
+                }
                 const extension = config.validExtensions[0];
 
                 // Transform every top-level package with the format-specific
@@ -337,6 +364,7 @@ export default class ExportBaseComponent extends Vue {
     dialog!: boolean;
     filename!: string;
     packageCount!: number;
+    packageSelection!: { packages: APackage[]; error: string };
     isExporting!: boolean;
     errorMessage!: string;
     successMessage!: string;

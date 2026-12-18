@@ -18,6 +18,23 @@ describe('PIG Package Constraints - Value Range Validation', () => {
 
     // ========== String Validation Tests ==========
 
+    it.each([
+        ['^draft$', 'draft', true],
+        ['^draft$', 'draft\n', false],
+        ['^cost\\$', 'cost$', true],
+        ['^cost\\$', 'cost$ extra', true],
+        ['^draft', 'draft\n', true]
+    ])('evaluates pattern %s against %j', (pattern, value, expected) => {
+        const pkg = {
+            id: 'd:pattern-test', itemType: PigItemType.aPackage,
+            graph: [
+                { id: 'o:property', itemType: PigItemType.Property, datatype: 'xs:string', pattern },
+                { id: 'd:item', itemType: PigItemType.anEntity, instanceOf: 'o:entity', hasProperty: [{ instanceOf: 'o:property', value }] }
+            ]
+        } as unknown as APackage;
+        expect(checkConstraintsForPackage(pkg, { checkConstraints: [ConstraintCheckType.ValueRanges] }).ok).toBe(expected);
+    });
+
     describe('String maxLength validation', () => {
         it('should accept string within maxLength', () => {
             const pkg = {

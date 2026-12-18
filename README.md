@@ -53,6 +53,11 @@ Other useful root-level scripts (each delegates to the `@cascara/vue` workspace)
 - `npm run lint` - lints the Vue app sources.
 - `npm run test:unit` - runs the unit tests of `@cascara/common` and `@cascara/vue`.
 
+The root TypeScript configuration covers root scripts and browser tests. Each package has its own
+configuration and module aliases; check them individually with `npx tsc --noEmit -p tsconfig.json`
+and `npx tsc --noEmit -p packages/<package>/tsconfig.json` for `common`, `vue`, and `server`.
+These checks do not type-check Vue single-file component templates.
+
 To create a full production build run from the repository root:
 ```
 npm run build
@@ -60,9 +65,10 @@ npm run build
 
 This runs `npm run build:xslt` (transforms the XSLT stylesheets used for FMI/ReqIF and other
 into SEF/JSON via Saxon-JS, see `scripts/compile-xslt.js`) followed by `npm run build:vue`
-(the production build of the Vue app, see `packages/vue`). As part of the total build, a
-`prebuild`/`predev` hook (see `scripts/generate-build-info.js`) auto-generates
-`packages/common/src/build-info.ts` with version/commit/timestamp information that is embedded in the app.
+(the production build of the Vue app, see `packages/vue`). Before compilation, the XSLT build
+updates each stylesheet's `xmlns:cas` declaration from `DEF.casPath`, modifying the source if needed.
+As part of the total build, a `prebuild`/`predev` hook (see `scripts/generate-build-info.js`) auto-generates
+`packages/vue/src/build-info.ts` with version/commit/timestamp information that is embedded in the app.
 
 ## Collaboration rules:
 - This repository has two protected branches, namely 'main' and 'dev', where 'dev' is the default.

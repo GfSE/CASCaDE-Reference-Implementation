@@ -1,24 +1,23 @@
 /*!
- * Product Information Graph (PIG) - Multi-Vocabulary Facility (MVF)
+ * CASCaRA Product Information Graph - Multi-Vocabulary Facility (MVF)
  * Copyright 2025 GfSE (https://gfse.org)
  * License and terms of use: Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  * We appreciate any correction, comment or contribution as Github issue (https://github.com/GfSE/CASCaDE-Reference-Implementation/issues)
  */
-/** Product Information Graph (PIG) - Multi-Vocabulary Facility
- * ------------------------------------------------------------
+/** CASCaRA Product Information Graph - Multi-Vocabulary Facility (MVF)
+ * ---------------------------------------------------------------------
  * Authors: oskar.dungern@gfse.org
- * Copyright 2026 GfSE (https://gfse.org)
+ * Copyright 2025 GfSE (https://gfse.org)
  * License and terms of use: Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  *
  * Handles mapping between different vocabulary representations (JSON-LD, XML, RDF/Turtle, internal format)
- * Dependencies: helpers.ts (for JsonValue types and LOG)
  */
 
 import { DEF } from './definitions';
 import { LIB, JsonPrimitive, JsonValue, JsonObject } from './helpers';
 import { LOG } from './messages';
 
-// Map PIG metamodel attributes to/from JSON-LD keys;
+// Map CASCaRA metamodel attributes to/from JSON-LD keys;
 // all other keys are derived from the ontology and handled dynamically:
 const FROM_JSONLD = new Map<string, string>([
     ['@context', 'context'],
@@ -31,8 +30,11 @@ const FROM_JSONLD = new Map<string, string>([
     ['rdfs:subPropertyOf', 'specializes'],
     [`${DEF.pfxNsMeta}specializes`, 'specializes'],
     [`${DEF.pfxNsMeta}itemType`, 'itemType'],
+    [`${DEF.pfxNsMeta}import`, 'import'],
     [`${DEF.pfxNsMeta}revision`, 'revision'],
+    // ['owl:versionInfo', 'revision'],
     [`${DEF.pfxNsMeta}priorRevision`, 'priorRevision'],
+    // ['owl:priorVersion', 'priorRevision'],
     [`${DEF.pfxNsMeta}enumeratedProperty`, 'enumeratedProperty'],
     [`${DEF.pfxNsMeta}enumeratedSourceLink`, 'enumeratedSourceLink'],
     [`${DEF.pfxNsMeta}enumeratedTargetLink`, 'enumeratedTargetLink'],
@@ -40,8 +42,13 @@ const FROM_JSONLD = new Map<string, string>([
     [`${DEF.pfxNsMeta}enumeratedValue`, 'enumeratedValue'],
     [`${DEF.pfxNsMeta}Icon`, 'icon'],
     [`${DEF.pfxNsMeta}icon`, 'icon'],
-    [`${DEF.pfxNsMeta}Unit`, 'unit'],
-    [`${DEF.pfxNsMeta}unit`, 'unit'],
+    [`${DEF.pfxNsMeta}color`, 'color'],
+    [`${DEF.pfxNsDcmi}title`, 'title'],
+    [`${DEF.pfxNsDcmi}description`, 'description'],
+    [`${DEF.pfxNsDcmi}created`, 'created'],
+    [`${DEF.pfxNsDcmi}modified`, 'modified'],
+    [`${DEF.pfxNsDcmi}creator`, 'creator'],
+    ['skos:definition', 'definition'],
 //    ['xs:simpleType', 'datatype'], ... doesn't make sense as long as rejected by the schema
     ['sh:datatype', 'datatype'],
 //    ['xs:minOccurs', 'minCount'],
@@ -56,13 +63,7 @@ const FROM_JSONLD = new Map<string, string>([
     ['sh:pattern', 'pattern'],
     ['sh:minInclusive', 'minInclusive'],
     ['sh:maxInclusive', 'maxInclusive'],
-    ['dash:readOnly', 'readOnly'],
-    [`${DEF.pfxNsDcmi}title`, 'title'],
-    [`${DEF.pfxNsDcmi}description`, 'description'],
-    [`${DEF.pfxNsDcmi}created`, 'created'],
-    [`${DEF.pfxNsDcmi}modified`, 'modified'],
-    [`${DEF.pfxNsDcmi}creator`, 'creator'],
-    ['skos:definition', 'definition']
+    ['dash:readOnly', 'readOnly']
 ]);
 
 // Create Reverse-Map once
@@ -70,12 +71,17 @@ const TO_JSONLD = new Map<string, string>(
     Array.from(FROM_JSONLD.entries()).map(([a, b]) => [b, a])
 );
 
+// XML import/export:
 // Map entries with the same keys: The second prevails.
 const FROM_XML = new Map<string, string>([
     //    ['@value', 'value'],
     //    ['@language', 'lang'],
+    ['owl:imports', 'import'],
+    [`${DEF.pfxNsMeta}import`, 'import'],
     [`${DEF.pfxNsMeta}revision`, 'revision'],
+    ['owl:versionInfo', 'revision'],
     [`${DEF.pfxNsMeta}priorRevision`, 'priorRevision'],
+    ['owl:priorVersion', 'priorRevision'],
     ['rdf:type', 'instanceOf'],
     [`${DEF.pfxNsMeta}instanceOf`, 'instanceOf'],
     ['rdfs:subClassOf', 'specializes'],
@@ -83,8 +89,19 @@ const FROM_XML = new Map<string, string>([
     [`${DEF.pfxNsMeta}specializes`, 'specializes'],
     [`${DEF.pfxNsMeta}Icon`, 'icon'],
     [`${DEF.pfxNsMeta}icon`, 'icon'],
-    [`${DEF.pfxNsMeta}Unit`, 'unit'],
-    [`${DEF.pfxNsMeta}unit`, 'unit'],
+    [`${DEF.pfxNsMeta}color`, 'color'],
+    [`${DEF.pfxNsMeta}itemType`, 'itemType'],
+    [`${DEF.pfxNsMeta}enumeratedProperty`, 'enumeratedProperty'],
+    [`${DEF.pfxNsMeta}enumeratedSourceLink`, 'enumeratedSourceLink'],
+    [`${DEF.pfxNsMeta}enumeratedTargetLink`, 'enumeratedTargetLink'],
+    [`${DEF.pfxNsMeta}enumeratedEndpoint`, 'enumeratedEndpoint'],
+    [`${DEF.pfxNsMeta}enumeratedValue`, 'enumeratedValue'],
+    [`${DEF.pfxNsDcmi}title`, 'title'],
+    [`${DEF.pfxNsDcmi}description`, 'description'],
+    [`${DEF.pfxNsDcmi}created`, 'created'],
+    [`${DEF.pfxNsDcmi}modified`, 'modified'],
+    [`${DEF.pfxNsDcmi}creator`, 'creator'],
+    ['skos:definition', 'definition'],
     ['sh:datatype', 'datatype'],
     ['xs:simpleType', 'datatype'],
     ['sh:minCount', 'minCount'],
@@ -101,26 +118,16 @@ const FROM_XML = new Map<string, string>([
     ['xs:minInclusive', 'minInclusive'],
     ['sh:maxInclusive', 'maxInclusive'],
     ['xs:maxInclusive', 'maxInclusive'],
-    ['dash:readOnly', 'readOnly'],
-    [`${DEF.pfxNsMeta}itemType`, 'itemType'],
-    [`${DEF.pfxNsMeta}enumeratedProperty`, 'enumeratedProperty'],
-    [`${DEF.pfxNsMeta}enumeratedSourceLink`, 'enumeratedSourceLink'],
-    [`${DEF.pfxNsMeta}enumeratedTargetLink`, 'enumeratedTargetLink'],
-    [`${DEF.pfxNsMeta}enumeratedEndpoint`, 'enumeratedEndpoint'],
-    [`${DEF.pfxNsMeta}enumeratedValue`, 'enumeratedValue'],
-    [`${DEF.pfxNsDcmi}title`, 'title'],
-    [`${DEF.pfxNsDcmi}description`, 'description'],
-    [`${DEF.pfxNsDcmi}created`, 'created'],
-    [`${DEF.pfxNsDcmi}modified`, 'modified'],
-    [`${DEF.pfxNsDcmi}creator`, 'creator'],
-    ['skos:definition', 'definition']
+    ['dash:readOnly', 'readOnly']
 ]);
 const TO_XML = new Map<string, string>(
     Array.from(FROM_XML.entries()).map(([a, b]) => [b, a])
 );
 
-// Map entries for RDF/Turtle import/export:
+// RDF/Turtle import/export:
+// Map entries with the same keys: The second prevails.
 const FROM_RDF = new Map<string, string>([
+    ['owl:imports', 'import'],
     ['a', 'instanceOf'],
     ['rdf:type', 'instanceOf'],
     ['rdfs:subClassOf', 'specializes'],
@@ -133,7 +140,9 @@ const FROM_RDF = new Map<string, string>([
     [`${DEF.pfxNsMeta}specializes`, 'specializes'],
     [`${DEF.pfxNsMeta}itemType`, 'itemType'],
     [`${DEF.pfxNsMeta}revision`, 'revision'],
+    ['owl:versionInfo', 'revision'],
     [`${DEF.pfxNsMeta}priorRevision`, 'priorRevision'],
+    ['owl:priorVersion', 'priorRevision'],
     [`${DEF.pfxNsMeta}enumeratedProperty`, 'enumeratedProperty'],
     [`${DEF.pfxNsMeta}enumeratedSourceLink`, 'enumeratedSourceLink'],
     [`${DEF.pfxNsMeta}enumeratedTargetLink`, 'enumeratedTargetLink'],
@@ -141,8 +150,7 @@ const FROM_RDF = new Map<string, string>([
     [`${DEF.pfxNsMeta}enumeratedValue`, 'enumeratedValue'],
     [`${DEF.pfxNsMeta}Icon`, 'icon'],
     [`${DEF.pfxNsMeta}icon`, 'icon'],
-    [`${DEF.pfxNsMeta}Unit`, 'unit'],
-    [`${DEF.pfxNsMeta}unit`, 'unit'],
+    [`${DEF.pfxNsMeta}color`, 'color'],
     ['sh:datatype', 'datatype'],
     ['sh:minCount', 'minCount'],
     ['sh:maxCount', 'maxCount'],

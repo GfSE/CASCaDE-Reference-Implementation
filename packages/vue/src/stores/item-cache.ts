@@ -267,6 +267,13 @@ function instantiateRecords(records: any[]): TPigItem[] {
         }
     }
 
+    // Revalidate after every package has been restored, including external definitions.
+    for (const data of packageRecords) {
+        const pkg = byId.get(data.id);
+        if (pkg?.itemType === PigItemType.aPackage) {
+            (pkg as APackage).setWithProxies(data, id => byId.get(id), items);
+        }
+    }
     return items;
 }
 
@@ -278,7 +285,8 @@ export const ItemCache = defineStore('itemCache', {
     items: [] as TPigItem[],
     // becomes true once loadFromStorage() has completed (successfully or not),
     // so callers can tell an empty cache apart from a not-yet-initialized one
-    initialized: false
+    initialized: false,
+    loadError: null as string | null
   }),
   getters: {
     /**
@@ -470,6 +478,7 @@ export const ItemCache = defineStore('itemCache', {
         }
 
         const records = await idb.getAll()
+        this.loadError = null;
         const validRecords = records.filter(isValidItemRecord)
         if (validRecords.length !== records.length) {
             LOG.warn(`[ItemCache] Discarded ${records.length - validRecords.length} incompatible legacy record(s) found in storage`)
@@ -481,6 +490,7 @@ export const ItemCache = defineStore('itemCache', {
         }
       } catch (error) {
         LOG.error('[ItemCache] Failed to load from storage:', error)
+        this.loadError = String(error);
         this.items = []
       } finally {
         this.initialized = true

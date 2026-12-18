@@ -31,7 +31,7 @@ const anyXmlImportConfig: ImportConfig = {
     accept: '.xml,.xml.zip',
     hint: 'Select one or more XML files to import',
     componentName: 'Import-Any-XML',
-    importFn: (file: File, auxiliaryFile?: File | null) => XmlImporter.import(file, { sef: auxiliaryFile }),
+    importFn: (file, auxiliaryFile, options) => XmlImporter.import(file, { ...options, sef: auxiliaryFile }),
     auxiliaryFile: {
         label: 'SEF Input',
         accept: '.sef.json',

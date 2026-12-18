@@ -1,8 +1,8 @@
 <!--
     PageDocument shows a document as an Outline pane (left) plus a Content pane (right):
     - the Outline is a collapsible tree of anEntity instances, built by
-    following aTargetLink instances of class 'cas:lists' starting at anElement items
-    with class cas:Root.
+    following aTargetLink instances of class 'cas:lists' starting at package roots
+    of class cas:PackageRoot or the legacy cas:Root.
     - The Content pane renders the HTML of whichever outline node is currently selected.
 
     See NavOutline.vue for the full description of the Outline pane's
@@ -151,14 +151,11 @@
                     const packageHtml = getHTML(rawPkg, { itemType: [], lang })[0]
                     const packageTitle = extractTitle(packageHtml) ?? rawPkg.id ?? 'Untitled Package'
 
-                    // The outline is rooted at anEntity instances of class 'cas:Root'.
-                    // Their children -- referenced via aTargetLink of class 'cas:lists' -- form
-                    // the first level of the outline tree below the package node; each child's
-                    // own 'cas:lists' targets are collected recursively to build the full tree.
+                    // Roots list the first outline level; retain support for the legacy cas:Root.
                     const packageChildren: OutlineNode[] = []
                     const referencedIds = new Set<string>()
                     for (const item of rawPkg.graph) {
-                        if (item.itemType !== PigItemType.anEntity || (item as AnEntity).instanceOf !== 'cas:Root') {
+                        if (item.itemType !== PigItemType.anEntity || !['cas:PackageRoot', 'cas:Root'].includes((item as AnEntity).instanceOf)) {
                             continue
                         }
                         const root = item as AnEntity

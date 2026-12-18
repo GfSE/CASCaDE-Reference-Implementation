@@ -1,8 +1,7 @@
 <!--
     PageOntology shows the ontology (types) as an Outline pane (left) plus a Content pane (right),
     following the same layout as PageDocument.vue.
-    The Outline pane has one top-level folder per CASCaRA Type (Enumeration, Property, Link,
-    Entity, Relationship), listing the types found in the ItemCache for each.
+    The Outline pane shows CASCaRA types nested according to their specialization relationships.
 -->
 <template>
     <v-container fluid class="page-ontology-container">
@@ -36,10 +35,11 @@
 <script lang="ts">
     import { Vue, Options } from 'vue-class-component'
     import { ItemCache } from '@/stores/item-cache'
+    import { buildSpecializationOutline } from '@/lib/specialization-outline'
     import { MultiLanguageText } from '@cascara/common/lib/helpers'
     import { PLI } from '@cascara/common/lib/platform-independence'
     import { getHTML, resolveAssetImagesInHtml, stringHTML } from '@cascara/common/export/html/getHTML'
-    import { PigItemType, TPigClass } from '@cascara/common/schema/pig/ts/pig-metaclasses'
+    import { Entity, Enumeration, PigItemType, Relationship, TPigClass } from '@cascara/common/schema/pig/ts/pig-metaclasses'
     import NavOutline from './NavOutline.vue'
     import NavOutlineItem from './NavOutlineItem.vue'
     // OutlineNode is declared and exported from NavOutlineItem.vue; since the '*.vue'
@@ -47,13 +47,13 @@
     // component's own 'node' prop instead of importing it as a named type:
     type OutlineNode = InstanceType<typeof NavOutlineItem>['node']
 
-    // The CASCaRA Types, in the order they shall appear as top-level folders:
-    const CASCARA_TYPES: { itemType: string, title: string }[] = [
-        { itemType: PigItemType.Enumeration, title: 'Enumeration' },
-        { itemType: PigItemType.Property, title: 'Property' },
-        { itemType: PigItemType.Link, title: 'Link' },
-        { itemType: PigItemType.Entity, title: 'Entity' },
-        { itemType: PigItemType.Relationship, title: 'Relationship' }
+    // The CASCaRA types, in their outline order:
+    const CASCARA_TYPES: string[] = [
+        PigItemType.Enumeration,
+        PigItemType.Property,
+        PigItemType.Link,
+        PigItemType.Entity,
+        PigItemType.Relationship
     ]
 
     @Options({
@@ -93,8 +93,7 @@
                     return []
                 }
 
-                // One top-level folder per CASCaRA Type, listing the matching items found
-                // across all loaded packages, in the fixed order given by CASCARA_TYPES:
+                // Show types from all loaded packages in the order given by CASCARA_TYPES:
                 const lang = PLI.getBrowserLanguage()
 
                 // Map of id -> preferred title for all CASCaRA Type items, so that
@@ -106,26 +105,46 @@
                 // reference Link class items, not just Entity/Relationship items:
                 const titleById = new Map<string, string>()
                 for (const item of items) {
-                    if (!CASCARA_TYPES.some(t => t.itemType === item.itemType)) continue
+                    if (!CASCARA_TYPES.includes(item.itemType)) continue
                     const typedItem = item as TPigClass
                     if (!typedItem.id) continue
                     titleById.set(typedItem.id, new MultiLanguageText(typedItem.title).get(lang) || typedItem.id)
                 }
 
-                return CASCARA_TYPES.map(({ itemType, title }) => {
-                    const children: OutlineNode[] = []
-                    for (const item of items) {
-                        if (item.itemType !== itemType) continue
-                        const typedItem = item as TPigClass
-                        const itemTitle = new MultiLanguageText(typedItem.title).get(lang) || typedItem.id || '(untitled)'
-                        const itemHtml = getHTML(typedItem, { lang, resolveItemTitle: (id: string) => titleById.get(id) })[0]
-                        children.push({ id: typedItem.id ?? itemTitle, title: itemTitle, html: itemHtml, children: [] })
+                // List explicit enumerated uses separately for properties and links.
+                const propertyUsedBy = new Map<string, Set<string>>()
+                const linkUsedBy = new Map<string, Set<string>>()
+                const addUses = (index: Map<string, Set<string>>, ids: string[], usingTypeId: string) => {
+                    for (const id of ids) {
+                        const usingTypes = index.get(id) ?? new Set<string>()
+                        usingTypes.add(usingTypeId)
+                        index.set(id, usingTypes)
                     }
-                    // Prefix the folder id to avoid collisions with item ids: an item with
-                    // the same id as its own itemType (e.g. the base 'Link' metaclass itself,
-                    // with id 'cas:Link') would otherwise clash with the 'Link' folder node,
-                    // breaking flatOutline/nodeById lookups and thus arrow-key navigation:
-                    return { id: `folder:${itemType}`, title, html: '', children }
+                }
+                for (const item of items) {
+                    if (!item.id) continue
+                    if (item.itemType === PigItemType.Enumeration || item.itemType === PigItemType.Entity || item.itemType === PigItemType.Relationship) {
+                        addUses(propertyUsedBy, (item as Enumeration | Entity | Relationship).enumeratedProperty ?? [], item.id)
+                    }
+                    if (item.itemType === PigItemType.Entity || item.itemType === PigItemType.Relationship) {
+                        addUses(linkUsedBy, (item as Entity | Relationship).enumeratedTargetLink ?? [], item.id)
+                    }
+                    if (item.itemType === PigItemType.Relationship) {
+                        addUses(linkUsedBy, (item as Relationship).enumeratedSourceLink ?? [], item.id)
+                    }
+                }
+
+                return CASCARA_TYPES.flatMap(itemType => {
+                    const types = items.filter(item => item.itemType === itemType) as TPigClass[]
+                    return buildSpecializationOutline(types, itemType, 'PageOntology', (item): OutlineNode => {
+                        const title = new MultiLanguageText(item.title).get(lang) || item.id || '(untitled)'
+                        const html = getHTML(item, {
+                            lang,
+                            resolveItemTitle: (id: string) => titleById.get(id),
+                            usedBy: Array.from((itemType === PigItemType.Property ? propertyUsedBy : linkUsedBy).get(item.id) ?? [])
+                        })[0]
+                        return { id: item.id ?? title, title, html, children: [] }
+                    })
                 })
             }
         },

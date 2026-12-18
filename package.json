@@ -1,6 +1,6 @@
 {
-  "name": "CASCaRA-Validation-Tool",
-  "version": "0.3.7",
+  "name": "CASCaRA-Reference-Implementation",
+  "version": "0.4.0",
   "private": true,
   "workspaces": [
     "packages/*"
@@ -8,6 +8,7 @@
   "scripts": {
     "postinstall": "node scripts/link-common-public.js",
     "prebuild": "node scripts/generate-build-info.js",
+    "generate:ras30-types": "tsx scripts/ras30-to-cas.ts",
     "build:xslt": "node scripts/compile-xslt.js",
     "build:vue": "npm run build -w @cascara/vue",
     "build": "npm run build:xslt && npm run build:vue",
@@ -22,12 +23,14 @@
     "@playwright/test": "^1.58.1",
     "@typescript-eslint/eslint-plugin": "^5.4.0",
     "@typescript-eslint/parser": "^5.4.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
     "eslint": "^7.32.0",
     "eslint-plugin-vue": "^8.0.3",
+    "tsx": "^4.23.15",
     "typescript": "5.9.3"
   },
   "overrides": {
     "cross-spawn": ">=6.0.6"
   }
 }
-

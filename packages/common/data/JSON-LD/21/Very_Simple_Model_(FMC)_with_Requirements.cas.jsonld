@@ -3,7 +3,7 @@
     "FMC": "http://fmc-modeling.org#",
     "IREB": "https://cpre.ireb.org/en/downloads-and-resources/glossary#",
     "SpecIF": "https://specif.de/v1.2/schema#",
-    "cas": "https://product-information-graph.org/v0.2/metamodel#",
+    "cas": "https://product-information-graph.org/semantic-infrastructure/2026-12-17/",
     "d": "https://product-information-graph.org/examples/09_Very-Simple-Model-FMC-with-Requirements.specif.zip#",
     "dcterms": "http://purl.org/dc/terms/",
     "o": "https://product-information-graph.org/v0.2/ontology#",
@@ -12,12 +12,31 @@
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
     "sh": "http://www.w3.org/ns/shacl#",
-    "skos": "https://www.w3.org/TR/skos-reference/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
     "xs": "http://www.w3.org/2001/XMLSchema#"
   },
   "@id": "d:ACP-Very-Simple-Model-FMC-with-Requirements",
   "@type": "cas:Package",
   "@graph": [
+	{
+		"@id": "cas:Entity",
+		"@type": "owl:Class",
+		"cas:itemType": {
+			"@id": "cas:Entity"
+		},
+		"dcterms:title": [
+			{
+				"@value": "Entity",
+				"@language": "en"
+			}
+		],
+		"skos:definition": [
+			{
+				"@value": "A CASCaRA meta-model item used for entities (aka resources or artifacts)."
+			}
+		],
+		"cas:enumeratedProperty": []
+	},
     {
       "@id": "cas:Organizer",
       "@type": "owl:Class",
@@ -59,7 +78,7 @@
       ]
     },
     {
-      "@id": "cas:Root",
+      "@id": "cas:PackageRoot",
       "@type": "owl:Class",
       "cas:itemType": {
         "@id": "cas:Entity"
@@ -69,7 +88,7 @@
       },
       "dcterms:title": [
         {
-          "@value": "Root"
+          "@value": "Package Root"
         }
       ],
       "skos:definition": [
@@ -210,27 +229,85 @@
       ]
     },
     {
-      "@id": "cas:Table",
+      "@id": "cas:Relationship",
       "@type": "owl:Class",
       "cas:itemType": {
-        "@id": "cas:Entity"
-      },
-      "cas:specializes": {
-        "@id": "cas:Organizer"
+        "@id": "cas:Relationship"
       },
       "dcterms:title": [
         {
-          "@value": "Table"
+          "@value": "Relationship",
+          "@language": "en"
         }
       ],
       "skos:definition": [
         {
-          "@value": "A subclass of cas:Organizer representing a table showing selected model elements."
+          "@value": "A CASCaRA meta-model item used for relationships; is abstract and the top-level type of all relationship subtypes.",
+          "@language": "en"
+        }
+      ],
+      "cas:enumeratedProperty": [
+        {
+          "@id": "cas:Property"
+        }
+      ],
+      "cas:enumeratedSourceLink": [
+        {
+          "@id": "cas:linksSource"
         }
       ],
       "cas:enumeratedTargetLink": [
         {
-          "@id": "cas:shows"
+          "@id": "cas:linksTarget"
+        }
+      ]
+    },
+    {
+      "@id": "cas:Property",
+      "@type": "owl:DatatypeProperty",
+      "cas:itemType": {
+        "@id": "cas:Property"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Property",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item used for properties; is abstract and the top-level type of all property subtypes.",
+          "@language": "en"
+        }
+      ],
+      "sh:datatype": {
+        "@id": "xs:anyType"
+      }
+    },
+    {
+      "@id": "cas:Link",
+      "@type": "owl:ObjectProperty",
+      "cas:itemType": {
+        "@id": "cas:Link"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Link",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item connecting a reified relationship with its source or target. Also connects an organizer to a model element",
+          "@language": "en"
+        }
+      ],
+      "cas:enumeratedEndpoint": [
+        {
+          "@id": "cas:Entity"
+        },
+        {
+          "@id": "cas:Relationship"
         }
       ]
     },
@@ -448,6 +525,28 @@
         }
       ]
     },
+    {
+      "@id": "cas:Enumeration",
+      "@type": "owl:Class",
+      "cas:itemType": {
+        "@id": "cas:Enumeration"
+      },
+      "dcterms:title": [
+        {
+          "@value": "Enumeration",
+          "@language": "en"
+        }
+      ],
+      "skos:definition": [
+        {
+          "@value": "A CASCaRA meta-model item used for enumerations; is the top-level type of optional enumeration subtypes.",
+          "@language": "en"
+        }
+      ],
+	  "sh:datatype": {
+		"@id": "xs:anyType"
+	  }
+	},
     {
       "@id": "SpecIF:Priority-Enumeration",
       "@type": "owl:Class",
@@ -1092,20 +1191,17 @@
         }
       ],
       "dcterms:modified": "2020-10-17T10:00:00+01:00",
-      "SpecIF:Stakeholder": [
-        {
-          "@value": "Customer",
-          "cas:itemType": {
-            "@id": "cas:aProperty"
-          }
-        }
-      ],
       "SpecIF:Priority": [
         {
           "@id": "SpecIF:priorityHigh",
           "cas:itemType": {
             "@id": "cas:aTargetLink"
           }
+        }
+      ],
+      "SpecIF:Stakeholder": [
+        {
+          "@value": "Customer"
         }
       ]
     },
@@ -1126,20 +1222,17 @@
         }
       ],
       "dcterms:modified": "2020-10-17T10:00:00+01:00",
-      "SpecIF:Stakeholder": [
-        {
-          "@value": "Customer",
-          "cas:itemType": {
-            "@id": "cas:aProperty"
-          }
-        }
-      ],
       "SpecIF:Priority": [
         {
           "@id": "SpecIF:priorityHigh",
           "cas:itemType": {
             "@id": "cas:aTargetLink"
           }
+        }
+      ],
+      "SpecIF:Stakeholder": [
+        {
+          "@value": "Customer"
         }
       ]
     },
@@ -1160,20 +1253,17 @@
         }
       ],
       "dcterms:modified": "2020-10-17T10:00:00+01:00",
-      "SpecIF:Stakeholder": [
-        {
-          "@value": "Customer",
-          "cas:itemType": {
-            "@id": "cas:aProperty"
-          }
-        }
-      ],
       "SpecIF:Priority": [
         {
           "@id": "SpecIF:priorityMedium",
           "cas:itemType": {
             "@id": "cas:aTargetLink"
           }
+        }
+      ],
+      "SpecIF:Stakeholder": [
+        {
+          "@value": "Customer"
         }
       ]
     },
@@ -1191,18 +1281,12 @@
       "dcterms:modified": "2020-03-06T08:32:00+01:00",
       "cas:Category": [
         {
-          "@value": "FMC Block Diagram",
-          "cas:itemType": {
-            "@id": "cas:aProperty"
-          }
+          "@value": "FMC Block Diagram"
         }
       ],
       "cas:Diagram": [
         {
-          "@value": "<p class=\"inline-label\">Model Diagram:</p><p><object type=\"image/svg+xml\" data=\"files_and_images/Very-Simple-Model-FMC.svg\">Notation: FMC Block Diagram</object></p>",
-          "cas:itemType": {
-            "@id": "cas:aProperty"
-          }
+          "@value": "<p class=\"inline-label\">Model Diagram:</p><p><object type=\"image/svg+xml\" data=\"files_and_images/Very-Simple-Model-FMC.svg\">Notation: FMC Block Diagram</object></p>"
         }
       ],
       "cas:shows": [
@@ -1387,7 +1471,7 @@
     },
     {
       "@id": "d:HierarchyRoot-ACP-Very-Simple-Model-FMC-with-Requirements",
-      "@type": "cas:Root",
+      "@type": "cas:PackageRoot",
       "cas:itemType": {
         "@id": "cas:anEntity"
       },
@@ -1497,10 +1581,7 @@
       "dcterms:modified": "2026-09-30T10:20:33.440Z",
       "cas:Category": [
         {
-          "@value": "SpecIF:Glossary",
-          "cas:itemType": {
-            "@id": "cas:aProperty"
-          }
+          "@value": "SpecIF:Glossary"
         }
       ],
       "cas:lists": [

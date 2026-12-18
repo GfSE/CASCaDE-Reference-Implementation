@@ -80,13 +80,13 @@ describe('Operations - addItemToAPackage() / removeItemFromAPackage()', () => {
     it('addItemToAPackage() adds an existing cached item to another package\'s graph, without removing it from the cache', async () => {
         const cache = ItemCache();
 
-        const pkg1 = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']));
+        const pkg1 = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']), { checkConstraints: [] });
         if (!pkg1.status().ok) console.error('status pkg1:', pkg1.status());
         expect(pkg1.status().ok).toBe(true);
 
         await cache.set(pkg1.getItems());
 
-        const pkg2 = new APackage().set(createTestPackage('d:pkg-2', ['d:item-3', 'd:item-4']));
+        const pkg2 = new APackage().set(createTestPackage('d:pkg-2', ['d:item-3', 'd:item-4']), { checkConstraints: [] });
         if (!pkg2.status().ok) console.error('status pkg2:', pkg2.status());
         expect(pkg2.status().ok).toBe(true);
 
@@ -116,7 +116,7 @@ describe('Operations - addItemToAPackage() / removeItemFromAPackage()', () => {
 
     it('addItemToAPackage() logs a warning and does nothing when the package id is unknown', async () => {
         const cache = ItemCache();
-        const pkg = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']));
+        const pkg = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']), { checkConstraints: [] });
         expect(pkg.status().ok).toBe(true);
         await cache.set(pkg.getItems());
         // Test-only workaround: cache.set() seeds 'items' directly but doesn't flip
@@ -137,7 +137,7 @@ describe('Operations - addItemToAPackage() / removeItemFromAPackage()', () => {
 
     it('addItemToAPackage() logs a warning for an itemId that has no instantiated item in the cache', async () => {
         const cache = ItemCache();
-        const pkg = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']));
+        const pkg = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']), { checkConstraints: [] });
         expect(pkg.status().ok).toBe(true);
         await cache.set(pkg.getItems());
         // Test-only workaround: cache.set() seeds 'items' directly but doesn't flip
@@ -159,7 +159,7 @@ describe('Operations - addItemToAPackage() / removeItemFromAPackage()', () => {
 
     it('removeItemFromAPackage() removes an item from the package\'s graph but keeps it in the cache', async () => {
         const cache = ItemCache();
-        const pkg = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']));
+        const pkg = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']), { checkConstraints: [] });
         expect(pkg.status().ok).toBe(true);
         await cache.set(pkg.getItems());
         // Test-only workaround: cache.set() seeds 'items' directly but doesn't flip
@@ -183,7 +183,7 @@ describe('Operations - addItemToAPackage() / removeItemFromAPackage()', () => {
 
     it('removeItemFromAPackage() logs a warning and does nothing when the package id is unknown', async () => {
         const cache = ItemCache();
-        const pkg = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']));
+        const pkg = new APackage().set(createTestPackage('d:pkg-1', ['d:item-1', 'd:item-2']), { checkConstraints: [] });
         expect(pkg.status().ok).toBe(true);
         await cache.set(pkg.getItems());
         // Test-only workaround: cache.set() seeds 'items' directly but doesn't flip
