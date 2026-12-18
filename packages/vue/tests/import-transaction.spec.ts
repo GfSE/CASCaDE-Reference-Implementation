@@ -9,7 +9,7 @@ import { XmlImporter } from '../../common/src/import/xml/import-xml';
 import { Ras30Importer } from '../../common/src/import/ras30/import-ras30';
 import { ItemCache } from '../src/stores/item-cache';
 import { AssetCache } from '../src/stores/asset-cache';
-import { commitImport } from '../src/plugins/import/import-transaction';
+import { commitImport, deleteLoadedGraph } from '../src/plugins/import/import-transaction';
 
 function packageResult(id: string, graph: object[], includePackageClass = true) {
     const pkg = new APackage().setJSONLD({
@@ -217,6 +217,53 @@ test('aborts both stores when writing assets throws synchronously', async () => 
     await AssetCache().loadFromStorage();
     expect(ItemCache().items.map(item => item.id)).toEqual(expect.arrayContaining(['d:types', 'o:Type']));
     expect(AssetCache().assets.map(item => item.filename)).toEqual(['original.png']);
+});
+
+test('deletes graph and lazily loaded assets from memory and persistent storage', async () => {
+    const asset = { filename: 'original.png', extension: '.png', mimeType: 'image/png', blob: new Blob(['image']) };
+    await commitImport([packageResult('d:types', [entityClass])], [asset], 'replace');
+    AssetCache().assets = [];
+    AssetCache().initialized = false;
+    await deleteLoadedGraph();
+    expect(ItemCache().items).toEqual([]);
+    expect(AssetCache().assets).toEqual([]);
+    expect(AssetCache().initialized).toBe(true);
+    setActivePinia(createPinia());
+    await ItemCache().loadFromStorage();
+    await AssetCache().loadFromStorage();
+    expect(ItemCache().items).toEqual([]);
+    expect(AssetCache().assets).toEqual([]);
+});
+
+test('rolls back both stores and preserves memory when graph deletion fails', async () => {
+    const asset = { filename: 'original.png', extension: '.png', mimeType: 'image/png', blob: new Blob(['image']) };
+    await commitImport([packageResult('d:types', [entityClass])], [asset], 'replace');
+    const items = ItemCache().items;
+    const assets = AssetCache().assets;
+    const clear = IDBObjectStore.prototype.clear;
+    const spy = jest.spyOn(IDBObjectStore.prototype, 'clear').mockImplementation(function (this: IDBObjectStore) {
+        if (this.name === 'assetCache') throw new Error('asset deletion failed');
+        return clear.call(this);
+    });
+    try {
+        await expect(deleteLoadedGraph()).rejects.toThrow('asset deletion failed');
+    } finally {
+        spy.mockRestore();
+    }
+    expect(ItemCache().items).toBe(items);
+    expect(AssetCache().assets).toBe(assets);
+    setActivePinia(createPinia());
+    await ItemCache().loadFromStorage();
+    await AssetCache().loadFromStorage();
+    expect(ItemCache().items.map(item => item.id)).toContain('d:types');
+    expect(AssetCache().assets.map(item => item.filename)).toEqual(['original.png']);
+});
+
+test('serializes graph deletion with imports in invocation order', async () => {
+    await Promise.all([commitImport([packageResult('d:types', [entityClass])], [], 'replace'), deleteLoadedGraph()]);
+    expect(ItemCache().items).toEqual([]);
+    await Promise.all([deleteLoadedGraph(), commitImport([packageResult('d:types', [entityClass])], [], 'replace')]);
+    expect(ItemCache().items.map(item => item.id)).toContain('d:types');
 });
 
 test('stages nested packages whose type is defined in the enclosing graph', async () => {

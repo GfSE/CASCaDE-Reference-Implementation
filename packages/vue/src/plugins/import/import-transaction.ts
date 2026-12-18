@@ -46,6 +46,18 @@ function openDatabase(): Promise<IDBDatabase> {
 
 let importQueue: Promise<void> = Promise.resolve();
 
+async function serializeGraphMutation<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = importQueue;
+    let release!: () => void;
+    importQueue = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    try {
+        return await operation();
+    } finally {
+        release();
+    }
+}
+
 /**
  * Serialize imports so each transaction stages against the preceding committed graph.
  * The staged (incoming) graph contains items from the selected packages and their dependencies; each package
@@ -65,15 +77,39 @@ let importQueue: Promise<void> = Promise.resolve();
  *         the error; the queue is released even on failure. Caches are updated only after persistence succeeds.
  */
 export async function commitImport(imports: IRsp<unknown>[], stagedAssets: IAsset[], mode: ImportMode, options?: ImportValidationOptions): Promise<ImportSummary> {
-    const previous = importQueue;
-    let release!: () => void;
-    importQueue = new Promise<void>(resolve => { release = resolve; });
-    await previous;
-    try {
-        return await commitStagedImport(imports, stagedAssets, mode, options);
-    } finally {
-        release();
-    }
+    return serializeGraphMutation(() => commitStagedImport(imports, stagedAssets, mode, options));
+}
+
+/** Delete the loaded graph and its assets atomically, publishing the empty caches only after commit. */
+export async function deleteLoadedGraph(): Promise<void> {
+    return serializeGraphMutation(async () => {
+        const cache = ItemCache();
+        const assetCache = AssetCache();
+        const db = await openDatabase();
+        try {
+            await new Promise<void>((resolve, reject) => {
+                const tx = db.transaction(['itemCache', 'assetCache'], 'readwrite');
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error ?? new Error('Failed to delete the loaded graph.'));
+                tx.onabort = () => reject(tx.error ?? new Error('Graph deletion was aborted.'));
+                try {
+                    tx.objectStore('itemCache').clear();
+                    tx.objectStore('assetCache').clear();
+                } catch (error) {
+                    tx.abort();
+                    reject(error);
+                }
+            });
+        } finally {
+            db.close();
+        }
+        cache.items = [];
+        cache.initialized = true;
+        cache.loadError = null;
+        assetCache.assets = [];
+        assetCache.initialized = true;
+        assetCache.loadError = null;
+    });
 }
 
 /** Validate a detached effective graph and persist items and assets in one IndexedDB transaction. */
