@@ -1317,20 +1317,25 @@ function checkValueRanges(pkg: IAPackage, propertyMap: Map<TPigId, any>): IRsp {
                 if (PigItem.isSupportedStringDatatype(datatype)) {
                     // Perform validation for each language-tagged value
                     // Check maxLength
-                    if (propDef.maxLength !== undefined && pVal.length > propDef.maxLength) {
+                    const length = Array.from(pVal).length;
+                    if (propDef.maxLength !== undefined && length > propDef.maxLength) {
                         return Msg.create(
                             679,
                             itemId,
                             j,
                             propClassId,
-                            `string length ${pVal.length} exceeds maxLength ${propDef.maxLength}`
+                            `string length ${length} exceeds maxLength ${propDef.maxLength}`
                         );
                     }
 
                     // Check pattern
                     if (propDef.pattern) {
                         try {
-                            const regex = new RegExp(propDef.pattern);
+                            // JavaScript's final $ also matches before a trailing newline; SHACL's does not.
+                            const pattern = /(^|[^\\])(\\\\)*\$$/.test(propDef.pattern)
+                                ? `${propDef.pattern.slice(0, -1)}(?![\\s\\S])`
+                                : propDef.pattern;
+                            const regex = new RegExp(pattern);
                             if (!regex.test(pVal)) {
                                 return Msg.create(
                                     679,

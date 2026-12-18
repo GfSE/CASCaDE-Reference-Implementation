@@ -3,17 +3,18 @@
 ## Understanding
 CASCaRA type definitions: every UML class → `cas:Entity`, every attribute → `cas:Property`, every composition (`*--`) → `cas:Link`. 
 The result is a JSON-LD file `packages/common/ontology/ras30/ras30.cas.jsonld` with `@context` and `@graph`. 
-Only the type level (no instance data) is produced in this step. The top-level package document uses `cas:Manifest-RAS30` (a subtype of `cas:Package`) 
-as its `@type`; this subtype and the meta-types it specializes are defined in `packages/common/ontology/Semantic-Infrastructure/CASCaRA-Semantic-Infrastructure.cas.jsonld`, 
-which is referenced (not copied) and must be loaded first, with this document applied afterwards using 'update' semantics.
+Only the type level (no instance data) is produced in this step. The top-level package document uses `cas:Manifest-RAS30` (a subtype of `cas:Package`)
+as its `@type`; this subtype and the meta-types it specializes are defined in `packages/common/semantic-infrastructure/CASCaRA_Semantic_Infrastructure.cas.jsonld`,
+which is imported and staged before validation.
 
 ## Assumptions
 - IDs use the `ras30:` prefix, e.g. `ras30:Ras30core`, `ras30:Ras30core.identityAndIntent` for properties, `ras30:Ras30core_identityAndIntent` for links.
 - Attributes with a complex type (reference to another UML class, e.g. `assetId : AssetId`) are modeled as `cas:Link` (composition), not as `cas:Property`, 
 since they are already represented as compositions (`*--`) in the diagram's associations. Primitive attributes (string, enum, List«string» etc.) are modeled 
 as `cas:Property`.
-- Enum attributes (e.g. `idScheme : enum: UUID, URI, DOI, ARK`) are simplified and mapped as `sh:datatype xs:string` with a description of the allowed values 
-in `dcterms:description` (no separate `cas:Enumeration` class in this first step, since RAS 3.0 itself does not define reusable enumerations shared across classes).
+- Enum attributes remain literal string properties and use anchored `sh:pattern` restrictions for their allowed values.
+  The generator also maps the source schema's summary length and contact pattern constraints. The RAS importer validates
+  the complete source JSON schema before transformation, including structural and URI constraints not fully enforced by graph validation.
 - Cardinalities: `<<required>>` → `sh:minCount: 1`; `List«...»` or `<<optional>>` are mapped accordingly to `sh:minCount`/`sh:maxCount` 
 (optional: minCount 0; list: no maxCount; single: maxCount 1).
 - `specializes` is supported per the user's decision, but is not present in the current RAS 3.0 diagram (no inheritance) – the code structure nevertheless provides 
@@ -46,9 +47,9 @@ and `cas:Link` meta-types referenced (not copied) by ras30.cas.jsonld
 
 ## Risks & Open Questions
 - `tsx` was added as a devDependency to run the script directly.
-- Enum attributes are simplified and mapped without a dedicated cas:Enumeration class; if enumerations need to be reused later, the script must be extended.
-- The `@context` `cas:` namespace URI in ras30.cas.jsonld must stay aligned with the one used in CASCaRA-Semantic-Infrastructure.cas.jsonld 
-(`https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/`), otherwise references to `cas:Package`, `cas:Entity`, 
+- Enum attributes remain string properties rather than reusable `cas:Enumeration` classes.
+- The `@context` `cas:` namespace URI in ras30.cas.jsonld must stay aligned with the semantic infrastructure namespace
+(`https://product-information-graph.org/semantic-infrastructure/2026-12-17/`), otherwise references to `cas:Package`, `cas:Entity`,
 `cas:Property` and `cas:Link` would not resolve to the same vocabulary.
 
 ## Steps

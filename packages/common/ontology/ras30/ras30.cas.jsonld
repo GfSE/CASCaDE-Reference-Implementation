@@ -24,7 +24,12 @@
       "@value": "CASCaRA Entity, Property and Link type definitions transformed from the RAS 3.0 UML class model."
     }
   ],
-  "dcterms:modified": "2026-12-03T02:29:55.864Z",
+  "dcterms:modified": "2026-12-18T17:06:07.343Z",
+  "cas:import": [
+    {
+      "@id": "https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA_Semantic_Infrastructure.cas.jsonld"
+    }
+  ],
   "@graph": [
     {
       "@id": "ras30:Entity",
@@ -238,6 +243,7 @@
       },
       "sh:minCount": 1,
       "sh:maxCount": 1,
+      "sh:pattern": "^(UUID|URI|DOI|ARK)$",
       "skos:definition": [
         {
           "@value": "Parsing hint — Allowed values: UUID, URI, DOI, ARK"
@@ -307,10 +313,11 @@
         }
       ],
       "sh:datatype": {
-        "@id": "xs:anyURI"
+        "@id": "xs:string"
       },
       "sh:minCount": 1,
       "sh:maxCount": 1,
+      "sh:pattern": "^(mailto:|https://)",
       "skos:definition": [
         {
           "@value": "Email, ticket queue…"
@@ -362,6 +369,7 @@
       },
       "sh:minCount": 1,
       "sh:maxCount": 1,
+      "sh:maxLength": 140,
       "skos:definition": [
         {
           "@value": "Elevator pitch"
@@ -465,6 +473,7 @@
       },
       "sh:minCount": 0,
       "sh:maxCount": 1,
+      "sh:pattern": "^(derivesFrom|variantOf|supersedes|composes)$",
       "skos:definition": [
         {
           "@value": "Interprets parent asset link — Allowed values: derivesFrom, variantOf, supersedes, composes"
@@ -674,7 +683,7 @@
         }
       ],
       "sh:datatype": {
-        "@id": "xs:anyURI"
+        "@id": "xs:string"
       },
       "sh:minCount": 0,
       "sh:maxCount": 1,
@@ -726,6 +735,7 @@
       },
       "sh:minCount": 1,
       "sh:maxCount": 1,
+      "sh:pattern": "^(draft|released|deprecated|archived)$",
       "skos:definition": [
         {
           "@value": "Readiness flag — Allowed values: draft, released, deprecated, archived"

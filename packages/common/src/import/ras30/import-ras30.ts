@@ -16,9 +16,8 @@
  * RAS type definitions specialize ras30:Entity, ras30:Property and ras30:Link;
  * ras30:Relationship is reserved as the base for RAS relationship definitions.
  *
- * That type package (and the semantic infrastructure it builds on) must be loaded
- * into the target application before (or together with) the data package produced here,
- * so that type/inherited-property resolution succeeds.
+ * Generated packages import the RAS type definitions, which import the semantic infrastructure.
+ * Callers staging imports must resolve these dependencies before checking graph constraints.
  *
  * Authors: oskar.dungern@gfse.org
  *
@@ -28,11 +27,18 @@
  *   const aPackage = new APackage().setJSONLD(jsonld);
  */
 
+import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
+import ras30Schema from '../../../../../design/RAS_30_Tramsformation/schema/RAS3.0_Core_Schema.json';
 import { PLI } from '../../lib/platform-independence';
 import { IRsp, Msg } from '../../lib/messages';
 import { DEF } from '../../lib/definitions';
 import { APackage } from '../../schema/pig/ts/pig-metaclasses';
 import { ImportOptions } from '../import-options';
+
+const ajv = new Ajv({ allErrors: true });
+addFormats(ajv);
+const validateRas30 = ajv.compile<IRas30Core>(ras30Schema);
 
 // ---------------------------------------------------------------------------
 // RAS 3.0 input data model (nested JSON per RAS3.0_Core_Schema.json)
@@ -291,12 +297,16 @@ export class Ras30Importer {
             return [rsp];
         }
 
-        let data: IRas30Core;
+        let data: unknown;
         try {
-            data = JSON.parse(rsp.response as string) as IRas30Core;
+            data = JSON.parse(rsp.response as string);
         } catch (err: unknown) {
             const errorMessage = err instanceof Error ? err.message : String(err);
             return [Msg.create(660, 'RAS 3.0', errorMessage)];
+        }
+        if (!validateRas30(data)) {
+            const errors = validateRas30.errors?.map(error => `${error.instancePath || '/'} ${error.message}`).join('; ');
+            return [Msg.create(660, filename || 'RAS 3.0', `RAS schema validation failed: ${errors}`)];
         }
 
         let doc: Record<string, unknown>;
@@ -354,6 +364,9 @@ export class Ras30Importer {
             'cas:itemType': { '@id': 'cas:aPackage' },
             'dcterms:modified': modified,
             'dcterms:title': titleValue(title),
+            'cas:import': [
+                { '@id': 'https://product-information-graph.org/ontology/ras30.cas.jsonld.zip' }
+            ],
             ...(options.creator ? { 'dcterms:creator': options.creator } : {}),
             '@graph': graph
         };

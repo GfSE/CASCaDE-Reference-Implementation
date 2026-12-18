@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import { createPinia, setActivePinia } from 'pinia';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
+import { zipSync } from 'fflate';
 import * as fs from 'fs';
 import * as path from 'path';
 import { APackage, AProperty, PigItemType } from '../../common/src/schema/pig/ts/pig-metaclasses';
@@ -311,24 +312,39 @@ test.each(['together', 'update'] as const)('imports RAS data and semantic ontolo
         path.join(common, 'ontology/ras30/ras30.cas.jsonld'),
         path.join(common, 'semantic-infrastructure/CASCaRA_Semantic_Infrastructure.cas.jsonld')
     ];
-    const ontologies = (await Promise.all(ontologyFiles.map(file => JsonldImporter.import(file, { deferConstraintChecks: true })))).flat();
+    const infrastructure = await JsonldImporter.import(ontologyFiles[1], { deferConstraintChecks: true });
+    const infrastructureUrl = 'https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA_Semantic_Infrastructure.cas.jsonld';
+    const rasUrl = 'https://product-information-graph.org/ontology/ras30.cas.jsonld.zip';
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async input => {
+        if (String(input) === infrastructureUrl) return new Response(fs.readFileSync(ontologyFiles[1]));
+        if (String(input) === rasUrl) return new Response(zipSync({ 'ras30.cas.jsonld': fs.readFileSync(ontologyFiles[0]) }));
+        throw new Error(`Unexpected request ${String(input)}`);
+    });
     const dataDir = path.join(common, 'data/RAS30');
     const files = fs.readdirSync(dataDir).filter(file => file.toLowerCase().endsWith('.json'));
     expect(files.length).toBeGreaterThan(0);
     const data = (await Promise.all(files.map(file => Ras30Importer.import(path.join(dataDir, file), { deferConstraintChecks: true })))).flat();
-    if (mode === 'update') {
-        await commitImport(ontologies, [], 'replace');
-        setActivePinia(createPinia());
-        await ItemCache().loadFromStorage();
-        await expect(commitImport(data, [], 'update')).resolves.toEqual({ selectedCount: data.length, dependencyCount: 0 });
-    } else {
-        await expect(commitImport([...data, ...ontologies], [], 'replace')).resolves.toEqual({ selectedCount: data.length + ontologies.length, dependencyCount: 0 });
+    try {
+        if (mode === 'update') {
+            await commitImport(infrastructure, [], 'replace');
+            setActivePinia(createPinia());
+            await ItemCache().loadFromStorage();
+            await expect(commitImport(data, [], 'update')).resolves.toEqual({ selectedCount: data.length, dependencyCount: 2 });
+        } else {
+            await expect(commitImport(data, [], 'replace')).resolves.toEqual({ selectedCount: data.length, dependencyCount: 2 });
+        }
+        expect(fetchSpy.mock.calls.map(call => String(call[0]))).toEqual([rasUrl, infrastructureUrl]);
+    } finally {
+        fetchSpy.mockRestore();
     }
     setActivePinia(createPinia());
     await ItemCache().loadFromStorage();
     const manifests = ItemCache().packages.filter(pkg => pkg.id.endsWith('-package'));
     expect(manifests).toHaveLength(files.length);
+    expect(ItemCache().items.map(item => item.id)).toEqual(expect.arrayContaining(['ras30:Ras30core', 'cas:CASCaRA_Semantic_Infrastructure']));
+    expect(ItemCache().packages.find(pkg => pkg.id === 'ras30:RAS30-CASCaRA-Types')?.import).toEqual([infrastructureUrl]);
     for (const pkg of manifests) {
+        expect(pkg.import).toEqual([rasUrl]);
         expect(pkg.status().ok).toBe(true);
         const root = pkg.graph.find(item => item.itemType === 'cas:anEntity' && item.instanceOf === 'cas:PackageRoot');
         const core = pkg.graph.find(item => item.itemType === 'cas:anEntity' && item.instanceOf === 'ras30:Ras30core');
@@ -339,5 +355,74 @@ test.each(['together', 'update'] as const)('imports RAS data and semantic ontolo
         expect(root.hasTargetLink.filter(link => link.instanceOf === 'cas:lists').map(link => link.idRef)).toEqual([core.id]);
         const listed = core.hasTargetLink.filter(link => link.instanceOf === 'cas:lists').map(link => link.idRef);
         expect(listed).toEqual(pkg.graph.filter(item => item.itemType === 'cas:anEntity' && item.id !== root.id && item.id !== core.id).map(item => item.id));
+    }
+});
+
+test('imports the RAS ontology on its own with its infrastructure dependency', async () => {
+    const common = path.resolve(__dirname, '../../common');
+    const infrastructureUrl = 'https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA_Semantic_Infrastructure.cas.jsonld';
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async input => {
+        if (String(input) !== infrastructureUrl) throw new Error(`Unexpected request ${String(input)}`);
+        return new Response(fs.readFileSync(path.join(common, 'semantic-infrastructure', 'CASCaRA_Semantic_Infrastructure.cas.jsonld')));
+    });
+    try {
+        const types = await JsonldImporter.import(path.join(common, 'ontology', 'ras30', 'ras30.cas.jsonld'), { deferConstraintChecks: true });
+        await expect(commitImport(types, [], 'replace')).resolves.toEqual({ selectedCount: 1, dependencyCount: 1 });
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        setActivePinia(createPinia());
+        await ItemCache().loadFromStorage();
+        expect(ItemCache().packages.map(pkg => pkg.id)).toEqual(expect.arrayContaining(['ras30:RAS30-CASCaRA-Types', 'cas:CASCaRA_Semantic_Infrastructure']));
+    } finally {
+        fetchSpy.mockRestore();
+    }
+});
+
+test('preserves the loaded graph if the RAS ontology infrastructure dependency fails', async () => {
+    await commitImport([packageResult('d:existing', [entityClass])], [], 'replace');
+    const previousItems = ItemCache().items;
+    const common = path.resolve(__dirname, '../../common');
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async input => {
+        if (String(input) === 'https://product-information-graph.org/ontology/ras30.cas.jsonld.zip') {
+            return new Response(zipSync({ 'ras30.cas.jsonld': fs.readFileSync(path.join(common, 'ontology', 'ras30', 'ras30.cas.jsonld')) }));
+        }
+        if (String(input).endsWith('/CASCaRA_Semantic_Infrastructure.cas.jsonld')) {
+            return new Response('missing', { status: 404, statusText: 'Not Found' });
+        }
+        throw new Error(`Unexpected request ${String(input)}`);
+    });
+    try {
+        const data = await Ras30Importer.import(path.join(common, 'data', 'RAS30', 'MarsRover_Requirements_RAS3.json'), { deferConstraintChecks: true });
+        await expect(commitImport(data, [], 'replace')).rejects.toThrow(/ras30\.cas\.jsonld\.zip.*CASCaRA_Semantic_Infrastructure\.cas\.jsonld.*Not Found/);
+        expect(ItemCache().items).toBe(previousItems);
+        setActivePinia(createPinia());
+        await ItemCache().loadFromStorage();
+        expect(ItemCache().packages.map(pkg => pkg.id)).toEqual(['d:existing']);
+    } finally {
+        fetchSpy.mockRestore();
+    }
+});
+
+test('does not replace the loaded graph when the RAS type archive cannot be loaded', async () => {
+    await commitImport([packageResult('d:existing', [entityClass])], [], 'replace');
+    const previousItems = ItemCache().items;
+    const common = path.resolve(__dirname, '../../common');
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async input => {
+        if (String(input).endsWith('/CASCaRA_Semantic_Infrastructure.cas.jsonld')) {
+            return new Response(fs.readFileSync(path.join(common, 'semantic-infrastructure', 'CASCaRA_Semantic_Infrastructure.cas.jsonld')));
+        }
+        if (String(input) === 'https://product-information-graph.org/ontology/ras30.cas.jsonld.zip') {
+            return new Response('missing', { status: 404, statusText: 'Not Found' });
+        }
+        throw new Error(`Unexpected request ${String(input)}`);
+    });
+    try {
+        const data = await Ras30Importer.import(path.join(common, 'data', 'RAS30', 'MarsRover_Requirements_RAS3.json'), { deferConstraintChecks: true });
+        await expect(commitImport(data, [], 'replace')).rejects.toThrow(/ras30\.cas\.jsonld\.zip.*Not Found/);
+        expect(ItemCache().items).toBe(previousItems);
+        setActivePinia(createPinia());
+        await ItemCache().loadFromStorage();
+        expect(ItemCache().packages.map(pkg => pkg.id)).toEqual(['d:existing']);
+    } finally {
+        fetchSpy.mockRestore();
     }
 });

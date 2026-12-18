@@ -18,9 +18,8 @@
  *
  * This document references (but does not copy) the meta-model types cas:Manifest-RAS30
  * (a subtype of cas:Package), cas:Entity, cas:Property and cas:Link defined in
- * packages/common/ontology/Semantic-Infrastructure/CASCaRA-Semantic-Infrastructure.cas.jsonld.
- * To operate correctly, that semantic infrastructure package must be loaded first,
- * and this document (ras30.cas.jsonld) applied afterwards with 'update' semantics.
+ * packages/common/semantic-infrastructure/CASCaRA_Semantic_Infrastructure.cas.jsonld.
+ * It imports that package so staged imports can resolve it before validation.
  *
  * Mapping rules:
  * - Every UML class                -> cas:Entity
@@ -53,6 +52,8 @@ interface IAttribute {
     cardinality: Cardinality;
     description?: string;
     enumValues?: string[];
+    maxLength?: number;
+    pattern?: string;
 }
 
 interface IComposition {
@@ -90,14 +91,14 @@ const RAS30_CLASSES: IUmlClass[] = [
         name: 'Contact',
         attributes: [
             { name: 'contactName', datatype: 'xs:string', cardinality: 'optional', description: 'Person or team' },
-            { name: 'contactUri', datatype: 'xs:anyURI', cardinality: 'required', description: 'Email, ticket queue…' }
+            { name: 'contactUri', datatype: 'xs:string', cardinality: 'required', description: 'Email, ticket queue…', pattern: '^(mailto:|https://)' }
         ],
         compositions: []
     },
     {
         name: 'DescriptionPurpose',
         attributes: [
-            { name: 'summary', datatype: 'xs:string', cardinality: 'required', description: 'Elevator pitch' },
+            { name: 'summary', datatype: 'xs:string', cardinality: 'required', description: 'Elevator pitch', maxLength: 140 },
             { name: 'details', datatype: 'xs:string', cardinality: 'optional', description: 'Longer notes (markdown)' },
             { name: 'intendedUse', datatype: 'xs:string', cardinality: 'optional', description: 'Intended use' }
         ],
@@ -126,7 +127,7 @@ const RAS30_CLASSES: IUmlClass[] = [
         name: 'License',
         attributes: [
             { name: 'spdxIdentifier', datatype: 'xs:string', cardinality: 'required', description: 'SPDX ID' },
-            { name: 'licenseUrl', datatype: 'xs:anyURI', cardinality: 'optional', description: 'Full text or LicenseRef-…' }
+            { name: 'licenseUrl', datatype: 'xs:string', cardinality: 'optional', description: 'Full text or LicenseRef-…' }
         ],
         compositions: []
     },
@@ -268,6 +269,13 @@ function transformAttributeToProperty(cls: IUmlClass, attr: IAttribute): Record<
         'sh:minCount': minCount
     };
     if (maxCount !== undefined) item['sh:maxCount'] = maxCount;
+    if (attr.maxLength !== undefined) item['sh:maxLength'] = attr.maxLength;
+    if (attr.enumValues) {
+        const escaped = attr.enumValues.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        item['sh:pattern'] = `^(${escaped.join('|')})$`;
+    } else if (attr.pattern) {
+        item['sh:pattern'] = attr.pattern;
+    }
     if (description) item['skos:definition'] = titleValue(description);
     return item;
 }
@@ -345,14 +353,12 @@ export function transformRas30TypesToCascara(classes: IUmlClass[] = RAS30_CLASSE
             'xs': 'http://www.w3.org/2001/XMLSchema#'
         },
         '@id': 'ras30:RAS30-CASCaRA-Types',
-        // References the cas:Manifest-RAS30 type (a subtype of cas:Package) defined in
-        // CASCaRA-Semantic-Infrastructure.cas.jsonld. That package must be loaded first;
-        // this document is then applied with 'update' semantics.
         '@type': 'cas:Manifest-RAS30',
         'cas:itemType': { '@id': 'cas:aPackage' },
         'dcterms:title': titleValue('RAS 3.0 CASCaRA Type Definitions'),
         'dcterms:description': titleValue('CASCaRA Entity, Property and Link type definitions transformed from the RAS 3.0 UML class model.'),
         'dcterms:modified': new Date().toISOString(),
+        'cas:import': [{ '@id': `${DEF.casPath}CASCaRA_Semantic_Infrastructure.cas.jsonld` }],
         '@graph': graph
     };
 }

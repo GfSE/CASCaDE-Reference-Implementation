@@ -14,6 +14,12 @@ without changing the stored graph. A transaction is limited to 100 dependency UR
 After a successful import, the dialog reports how many additional packages were loaded as dependencies.
 The common importers do not fetch dependencies themselves: direct callers (such as test cases) that
 use `deferConstraintChecks: true` must resolve imports and validate the complete graph before using it.
+RAS 3.0 data packages import the RAS type definitions, which in turn import the CASCaRA semantic infrastructure.
+Both are staged before validation. The RAS type archive uses the HTTPS destination of the published HTTP URL
+and must be available to the browser with CORS permission. The RAS importer validates the source document
+against the RAS 3.0 JSON schema before transformation, including structural, enumeration, URI and date
+constraints. Generated RAS property definitions also carry enumeration patterns, string length and contact
+pattern restrictions; general link endpoint and occurrence validation remains subject to the limitations below.
 
 ## Reference validation
 
