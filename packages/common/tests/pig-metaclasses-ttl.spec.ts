@@ -15,7 +15,7 @@
 import { DEF } from '../src/lib/definitions';
 import {
     Enumeration, Property, Link, Entity, Relationship,
-    AnEntity, ARelationship
+    APackage, AnEntity, ARelationship, PigItemType
 } from '../src/schema/pig/ts/pig-metaclasses';
 import { getTTL } from '../src/export/ttl/getTTL';
 
@@ -23,6 +23,82 @@ describe('PIG Metaclasses Turtle (TTL) Export', () => {
     // Ensure console flush before test ends
     afterEach(async () => {
         await new Promise(resolve => setImmediate(resolve));
+    });
+
+    describe('APackage -> getTTL()', () => {
+        it('exports one ontology at the package ID with all package metadata and references', () => {
+            const pkg = new APackage().set({
+                id: 'd:package', itemType: PigItemType.aPackage, instanceOf: 'cas:Package',
+                title: [{ value: 'Example', lang: 'en' }], description: [{ value: 'Description', lang: 'en' }],
+                modified: '2026-01-01T00:00:00Z', creator: 'Author', revision: 'r2', priorRevision: ['r1', 'r0'],
+                context: [
+                    { tag: 'cas:', uri: DEF.casPath }, { tag: 'd:', uri: 'https://example.org/data#' },
+                    { tag: 'o:', uri: 'https://example.org/ontology#' }, { tag: 'dcterms:', uri: 'http://purl.org/dc/terms/' }
+                ],
+                import: ['https://example.org/one.cas.jsonld', 'https://example.org/two.cas.xml?x=1&y=2', 'urn:example:three'],
+                hasProperty: [
+                    { itemType: PigItemType.aProperty, instanceOf: 'o:note', value: 'Note' },
+                    { itemType: PigItemType.aProperty, instanceOf: 'o:note', value: 'Another note' },
+                    { itemType: PigItemType.aProperty, instanceOf: 'o:count', value: '42' }
+                ],
+                hasTargetLink: [
+                    { itemType: PigItemType.aTargetLink, instanceOf: 'o:link', idRef: 'd:target' },
+                    { itemType: PigItemType.aTargetLink, instanceOf: 'o:link', idRef: 'd:other' }
+                ],
+                graph: []
+            }, { checkConstraints: [] });
+            expect(pkg.status().ok).toBe(true);
+            const count = new Property().set({
+                id: 'o:count', itemType: PigItemType.Property, instanceOf: 'owl:DatatypeProperty',
+                title: [{ value: 'Count' }], datatype: 'xs:integer'
+            });
+            expect(count.status().ok).toBe(true);
+            pkg.graph = [count];
+
+            const ttl = getTTL(pkg, { addItemTypes: true });
+            const subject = ttl.slice(ttl.indexOf('\nd:package\n'), ttl.indexOf('\n#################################################################', ttl.indexOf('\nd:package\n')));
+            expect(ttl.match(/\nd:package\n/g)).toHaveLength(1);
+            expect(ttl).not.toContain('d:package_ontology');
+            expect(subject).toContain('a owl:Ontology');
+            expect(subject).not.toContain('a cas:Package');
+            expect(subject).toContain('cas:itemType "cas:aPackage"');
+            expect(subject).toContain('rdfs:label "Example"@en');
+            expect(subject).toContain('rdfs:comment "Description"@en');
+            expect(subject).toContain('cas:revision "r2"');
+            expect(subject).toContain('cas:priorRevision "r1" ,\n\t\t"r0"');
+            expect(subject).toContain('dcterms:modified "2026-01-01T00:00:00Z"^^xs:dateTime');
+            expect(subject).toContain('dcterms:creator "Author"');
+            expect(subject).toContain('o:note "Note" ,\n\t\t"Another note"');
+            expect(subject).toContain('o:count "42"^^xs:integer');
+            expect(subject).toContain('o:link d:target ,\n\t\td:other');
+            expect(subject).toContain('owl:imports <https://example.org/one.cas.jsonld> ,\n\t\t<https://example.org/two.cas.xml?x=1&y=2> ,\n\t\t<urn:example:three>');
+            expect(ttl).toContain('\no:count\n');
+        });
+
+        it.each([undefined, []])('omits owl:imports for dependencies %s and preserves a full IRI package ID', imports => {
+            const pkg = new APackage().set({
+                id: 'https://example.org/package', itemType: PigItemType.aPackage, instanceOf: 'cas:Package',
+                context: [{ tag: 'dcterms:', uri: 'http://purl.org/dc/terms/' }], graph: [], import: imports
+            }, { checkConstraints: [] });
+            expect(pkg.status().ok).toBe(true);
+            const ttl = getTTL(pkg);
+            expect(ttl).toContain('<https://example.org/package>\n\ta owl:Ontology');
+            expect(ttl).not.toContain('owl:imports');
+            expect(ttl).not.toContain('package_ontology');
+            expect(ttl).not.toContain('cas:itemType');
+        });
+
+        it('exports a single import with the requested indentation', () => {
+            const pkg = new APackage().set({
+                id: 'd:package', itemType: PigItemType.aPackage, instanceOf: 'cas:Package',
+                context: [{ tag: 'd:', uri: 'https://example.org/data#' }, { tag: 'dcterms:', uri: 'http://purl.org/dc/terms/' }],
+                graph: [], import: ['urn:example:dependency']
+            }, { checkConstraints: [] });
+            expect(pkg.status().ok).toBe(true);
+            const ttl = getTTL(pkg, { indent: '  ' });
+            expect(ttl).toContain('\nd:package\n  a owl:Ontology');
+            expect(ttl).toContain('\n  owl:imports <urn:example:dependency>');
+        });
     });
 
     describe('Property -> getTTL()', () => {
@@ -161,6 +237,69 @@ describe('PIG Metaclasses Turtle (TTL) Export', () => {
             // individual labels are literals
             expect(ttl).toContain('rdfs:label "high"@en ,');
             expect(ttl).toContain('"hoch"@de .');
+        });
+    });
+
+    describe('OWL restrictions', () => {
+        it.each([false, true])('emits each inherited property and link restriction once with shapes=%s', addShapes => {
+            const title = [{ value: 'Example' }];
+            const property = new Property().set({
+                id: 'o:property', itemType: PigItemType.Property, instanceOf: 'owl:DatatypeProperty',
+                title, datatype: 'xs:string', minCount: 0, maxCount: 1
+            });
+            const source = new Link().set({
+                id: 'o:source', itemType: PigItemType.Link, instanceOf: 'owl:ObjectProperty',
+                title, enumeratedEndpoint: ['o:Endpoint'], minCount: 1, maxCount: 1
+            });
+            const target = new Link().set({
+                id: 'o:target', itemType: PigItemType.Link, instanceOf: 'owl:ObjectProperty',
+                title, enumeratedEndpoint: ['o:Endpoint'], minCount: 0, maxCount: 1
+            });
+            const parent = new Entity().set({
+                id: 'o:Parent', itemType: PigItemType.Entity, instanceOf: 'owl:Class', title,
+                enumeratedProperty: ['o:property'], enumeratedTargetLink: ['o:target']
+            });
+            const entity = new Entity().set({
+                id: 'o:Child', itemType: PigItemType.Entity, instanceOf: 'owl:Class', title,
+                specializes: 'o:Parent'
+            });
+            const relationship = new Relationship().set({
+                id: 'o:Relationship', itemType: PigItemType.Relationship, instanceOf: 'owl:Class', title,
+                enumeratedProperty: ['o:property'], enumeratedSourceLink: ['o:source'], enumeratedTargetLink: ['o:target']
+            });
+            for (const item of [property, source, target, parent, entity, relationship]) {
+                expect(item.status().ok).toBe(true);
+            }
+            const options = {
+                addShapes, addItemTypes: true,
+                _propertyClasses: new Map([[property.id, property]]),
+                _linkClasses: new Map([[source.id, source], [target.id, target]]),
+                _elementClasses: new Map([[parent.id, parent]])
+            };
+            const count = (text: string, fragment: string) => text.split(fragment).length - 1;
+            for (const item of [entity, relationship]) {
+                const ttl = getTTL(item, options);
+                expect(count(ttl, 'rdfs:subClassOf')).toBe(1);
+                expect(count(ttl, 'owl:onProperty o:property')).toBe(3);
+                expect(count(ttl, 'owl:onProperty o:target')).toBe(3);
+                for (const predicate of ['owl:allValuesFrom', 'owl:minCardinality', 'owl:maxCardinality']) {
+                    expect(count(ttl, `owl:onProperty o:property ; ${predicate}`)).toBe(1);
+                    expect(count(ttl, `owl:onProperty o:target ; ${predicate}`)).toBe(1);
+                }
+                expect(ttl).toContain('owl:onProperty o:property ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ]');
+                expect(ttl).toContain('owl:onProperty o:target ; owl:allValuesFrom o:Endpoint');
+                expect(ttl).toContain(`cas:itemType "${item.itemType}"`);
+                if (addShapes) {
+                    expect(ttl).toContain(`sh:targetClass ${item.id}`);
+                    expect(ttl).toContain('sh:property o:property_shape');
+                    expect(ttl).toContain('sh:property o:target_shape');
+                }
+            }
+            const relTtl = getTTL(relationship, options);
+            expect(count(relTtl, 'owl:onProperty o:source ; owl:allValuesFrom o:Endpoint')).toBe(1);
+            expect(count(relTtl, 'owl:onProperty o:source ; owl:cardinality "1"^^xs:nonNegativeInteger')).toBe(1);
+            if (addShapes) expect(relTtl).toContain('sh:property o:source_shape');
+            expect(getTTL(entity, options)).toContain('rdfs:subClassOf o:Parent ,');
         });
     });
 

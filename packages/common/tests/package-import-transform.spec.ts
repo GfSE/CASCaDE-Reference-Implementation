@@ -2,6 +2,7 @@
 import { DEF } from '../src/lib/definitions';
 import { MVF } from '../src/lib/mvf';
 import { getJSONLD } from '../src/export/jsonld/getJSONLD';
+import { getXML } from '../src/export/xml/getXML';
 import { JsonldImporter } from '../src/import/jsonld/import-jsonld';
 import { XmlImporter } from '../src/import/xml/import-xml';
 import { APackage, TPigItem } from '../src/schema/pig/ts/pig-metaclasses';
@@ -67,6 +68,25 @@ test.each([{ imports: [] }, { imports: [one] }, { imports: [one, two] }])('impor
     expect(typeof exported).toBe('object');
     if (typeof exported === 'string') throw new Error('Expected JSON-LD object');
     expect(exported['cas:import']).toEqual(imports.map(uri => ({ '@id': uri })));
+});
+
+test.each([
+    { imports: undefined },
+    { imports: [] as string[] },
+    { imports: [one] },
+    { imports: [one, 'https://example.org/types.cas.xml?first=1&second=2', one] }
+])('exports and reimports XML package references $imports', async ({ imports }) => {
+    const pkg = new APackage().setXML(xml(''), options);
+    expect(pkg.status().ok).toBe(true);
+    pkg.import = imports;
+
+    const exported = getXML(pkg);
+    const elements = [...exported.matchAll(/<cas:import>(.*?)<\/cas:import>/g)].map(match => match[1]);
+    expect(elements).toEqual((imports ?? []).map(uri => uri.replace(/&/g, '&amp;')));
+    const [result] = await XmlImporter.import(new Blob([exported]), { deferConstraintChecks: true });
+    expect(result.ok).toBe(true);
+    const imported = (result.response as TPigItem[])[0] as APackage;
+    expect(imported.import ?? []).toEqual(imports ?? []);
 });
 
 test('imports mixed XML references in document order', () => {

@@ -4,7 +4,7 @@
     "IREB": "https://cpre.ireb.org/en/downloads-and-resources/glossary#",
     "RFLP": "https://product-information-graph.org/v0.2/ontology/RFLP#",
     "SpecIF": "https://specif.de/v1.2/schema#",
-    "cas": "https://product-information-graph.org/v0.2/metamodel#",
+    "cas": "https://product-information-graph.org/semantic-infrastructure/2026-12-17/",
     "d": "https://product-information-graph.org/examples/Small%20Autonomous%20Vehicle.specif.zip#",
     "dcterms": "http://purl.org/dc/terms/",
     "o": "https://product-information-graph.org/v0.2/ontology#",
@@ -13,7 +13,7 @@
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
     "sh": "http://www.w3.org/ns/shacl#",
-    "skos": "https://www.w3.org/TR/skos-reference/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
     "sysml": "https://www.omg.org/spec/SysML#",
     "uml": "https://www.omg.org/spec/UML#",
     "xs": "http://www.w3.org/2001/XMLSchema#"

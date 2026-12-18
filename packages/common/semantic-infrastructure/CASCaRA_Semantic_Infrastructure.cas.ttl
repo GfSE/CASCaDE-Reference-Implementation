@@ -1,5 +1,5 @@
 
-@prefix cas: <https://product-information-graph.org/semantic-infrastructure/2026-12-17/cas-jsonld/> .
+@prefix cas: <https://product-information-graph.org/semantic-infrastructure/2026-12-17/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix mvf: <https://www.omg.org/spec/MVF/MultipleVocabularyFacility/> .
 @prefix mvf-trm: <https://www.omg.org/spec/MVF/ISO1087-VocabularyForTermsAndDefinitions/> .
@@ -11,18 +11,15 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix dash: <http://datashapes.org/dash#> .
 
-cas:CASCaRA_Semantic_Infrastructure_ontology
+cas:CASCaRA_Semantic_Infrastructure
 	a owl:Ontology ;
+	rdfs:label "CASCaRA Semantic Infrastructure"@en ;
+	rdfs:comment "Defines reserved types to more easily interpret a CASCaRA Graph."@en ;
+	dcterms:modified "2026-02-10T00:00:00.000Z"^^xs:dateTime ;
 	dcterms:contributor "mailto:Oskar.Dungern@gfse.org"^^xs:anyURI ,
 		"mailto:Michael.Kirsch@prostep.com"^^xs:anyURI ;
 	dcterms:license "https://creativecommons.org/licenses/by-sa/4.0/"^^xs:anyURI ;
 	owl:versionInfo "2026-11-25" .
-
-cas:CASCaRA_Semantic_Infrastructure
-	a cas:Package ;
-	rdfs:label "CASCaRA Semantic Infrastructure"@en ;
-	rdfs:comment "Defines reserved types to more easily interpret a CASCaRA Graph."@en ;
-	dcterms:modified "2026-02-10T00:00:00.000Z"^^xs:dateTime .
 
 #################################################################
 # Graph Items
@@ -110,10 +107,7 @@ cas:Collection
 	rdfs:label "Collection"@en ;
 	skos:definition "<p>A CASCaRA type for elements collecting entities and relationships, for example a list of requirements or diagrams using a certain notation. It corresponds to a <a href=\"https://camunda.com/bpmn/reference/\">'Group'</a> in BPMN Diagrams.</p><p>BPMN: An arbitrary set of objects can be defined as a Group to show that they logically belong together. <small>(<i>source: <a href=\"http://www.bpmn-tool.com/en/tutorial/\">BPMN Tutorial</a></i>)</small></p>"@en ,
 		"<p>Ein CASCaRA-Typ für Elemente, die Entitäten und Beziehungen zusammenfassen, beispielsweise eine Liste von Anforderungen oder Diagramme einer bestimmten Notation. Sie entspricht einer <a href=\"https://camunda.com/bpmn/reference/\">'Gruppe'</a> in BPMN Diagrammen. <small>(<i>source: <a href=\"http://www.bpmn-tool.com/en/tutorial/\">BPMN Tutorial</a></i>)</small></p>"@de ,
-		"<p>Un type CASCaRA permettant de regrouper des entités et des relations, par exemple une liste d'exigences ou des diagrammes utilisant une notation donnée. Elle correspond à un <a href=\"https://camunda.com/bpmn/reference/\">'groupe'</a> dans les diagrammes BPMN. <small>(<i>source: <a href=\"http://www.bpmn-tool.com/en/tutorial/\">BPMN Tutoriel</a></i>)</small></p>"@fr ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] .
+		"<p>Un type CASCaRA permettant de regrouper des entités et des relations, par exemple une liste d'exigences ou des diagrammes utilisant une notation donnée. Elle correspond à un <a href=\"https://camunda.com/bpmn/reference/\">'groupe'</a> dans les diagrammes BPMN. <small>(<i>source: <a href=\"http://www.bpmn-tool.com/en/tutorial/\">BPMN Tutoriel</a></i>)</small></p>"@fr .
 
 cas:Collection_shape
 	a sh:NodeShape ;
@@ -128,10 +122,7 @@ cas:Organizer
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ;
 	rdfs:label "Organizer"@en ;
-	skos:definition "A CASCaRA type for elements organizing entities and relationships; is abstract. An example is a list of requirements or a diagram using a certain notation."@en ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] .
+	skos:definition "A CASCaRA type for elements organizing entities and relationships; is abstract. An example is a list of requirements or a diagram using a certain notation."@en .
 
 cas:Organizer_shape
 	a sh:NodeShape ;
@@ -145,17 +136,16 @@ cas:Package
 		[ a owl:Restriction ; owl:onProperty dcterms:abstract ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
 		[ a owl:Restriction ; owl:onProperty dcterms:contributor ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
 		[ a owl:Restriction ; owl:onProperty dcterms:license ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:created ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty owl:imports ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty owl:version ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty owl:priorVersion ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty owl:versionIRI ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ;
 	rdfs:label "Package"@en ;
-	skos:definition "A CASCaRA meta-model item used for packages comprising entities, relationships and potentially nested packages, both classes and instances." ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dcterms:abstract ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty dcterms:contributor ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty dcterms:license ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] .
+	skos:definition "A CASCaRA meta-model item used for packages comprising entities, relationships and potentially nested packages, both classes and instances." .
 
 cas:Package_shape
 	a sh:NodeShape ;
@@ -168,17 +158,16 @@ cas:Manifest-RAS30
 		[ a owl:Restriction ; owl:onProperty dcterms:abstract ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
 		[ a owl:Restriction ; owl:onProperty dcterms:contributor ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
 		[ a owl:Restriction ; owl:onProperty dcterms:license ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty dcterms:created ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty owl:imports ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty owl:version ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty owl:priorVersion ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
+		[ a owl:Restriction ; owl:onProperty owl:versionIRI ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ;
 	rdfs:label "RAS 3.0 Manifest"@en ;
-	skos:definition "A package holding the Reusable Asset Specification 3.0 (RAS 3.0) core metadata fields describing an asset's identity, stewardship, versioning, lifecycle and governance."@en ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dcterms:abstract ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty dcterms:contributor ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty dcterms:license ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] .
+	skos:definition "A package holding the Reusable Asset Specification 3.0 (RAS 3.0) core metadata fields describing an asset's identity, stewardship, versioning, lifecycle and governance."@en .
 
 cas:Manifest-RAS30_shape
 	a sh:NodeShape ;
@@ -187,6 +176,11 @@ cas:Manifest-RAS30_shape
 	sh:property [ sh:path dcterms:abstract ] ;
 	sh:property [ sh:path dcterms:contributor ] ;
 	sh:property [ sh:path dcterms:license ] ;
+	sh:property [ sh:path dcterms:created ] ;
+	sh:property owl:imports_shape ;
+	sh:property owl:version_shape ;
+	sh:property owl:priorVersion_shape ;
+	sh:property owl:versionIRI_shape ;
 	sh:property cas:Category_shape .
 
 cas:PackageRoot
@@ -197,11 +191,7 @@ cas:PackageRoot
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
 		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] ;
 	rdfs:label "Package Root"@en ;
-	skos:definition "A subtype of CASCaRA organizer serving as a root for trees and tables."@en ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+	skos:definition "A subtype of CASCaRA organizer serving as a root for trees and tables."@en .
 
 cas:PackageRoot_shape
 	a sh:NodeShape ;
@@ -218,11 +208,7 @@ cas:Tree
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
 		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] ;
 	rdfs:label "Tree"@en ;
-	skos:definition "A subtype of cas:Organizer for strictly hierarchical data structures referencing entities and relationships."@en ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+	skos:definition "A subtype of cas:Organizer for strictly hierarchical data structures referencing entities and relationships."@en .
 
 cas:Tree_shape
 	a sh:NodeShape ;
@@ -242,12 +228,6 @@ cas:View
 		[ a owl:Restriction ; owl:onProperty cas:depicts ; owl:allValuesFrom cas:Entity ] ;
 	rdfs:label "View"@en ;
 	skos:definition "A PIG organizer class representing a diagram with certain model-elements for a given communication purpose."@en ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Diagram ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:shows ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:depicts ; owl:allValuesFrom cas:Entity ] ;
 	cas:icon "▣" .
 
 cas:View_shape
@@ -267,11 +247,7 @@ cas:Table
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
 		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] ;
 	rdfs:label "Table"@en ;
-	skos:definition "A subtype of cas:Organizer representing a table showing selected model elements."@en ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+	skos:definition "A subtype of cas:Organizer representing a table showing selected model elements."@en .
 
 cas:Table_shape
 	a sh:NodeShape ;
@@ -282,17 +258,13 @@ cas:Table_shape
 
 cas:Outline
 	a owl:Class ;
-	rdfs:subClassOf cas:Organizer ,
+	rdfs:subClassOf cas:Tree ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
 		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
 		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] ;
 	rdfs:label "Outline"@en ;
-	skos:definition "A subtype of cas:Tree comprising all information items of a human-readable document. As usual, the outline is hierarchically organized."@en ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+	skos:definition "A subtype of cas:Tree comprising all information items of a human-readable document. As usual, the outline is hierarchically organized."@en .
 
 cas:Outline_shape
 	a sh:NodeShape ;
@@ -313,12 +285,7 @@ cas:Paragraph
 		"Textabsatz"@de ,
 		"Paragraphe"@fr ;
 	skos:definition "<p>A 'Paragraph' is an unspecified information in a document at any level.</p>"@en ,
-		"<p>Ein 'Textabschnitt' in einem Dokument auf beliebiger Ebene.</p>"@de ;
-	rdfs:subClassOf [ a owl:Restriction ; owl:onProperty cas:Diagram ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:allValuesFrom [ owl:unionOf ( xs:string rdf:langString ) ] ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:minCardinality "0"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:Category ; owl:maxCardinality "1"^^xs:nonNegativeInteger ] ,
-		[ a owl:Restriction ; owl:onProperty cas:lists ; owl:allValuesFrom [ owl:unionOf ( cas:Entity cas:Relationship cas:Organizer ) ] ] .
+		"<p>Ein 'Textabschnitt' in einem Dokument auf beliebiger Ebene.</p>"@de .
 
 cas:Paragraph_shape
 	a sh:NodeShape ;

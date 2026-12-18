@@ -33,8 +33,8 @@
  * - ... but Property and Link classes do not declare their domain to avoid a potentially huge union.
  * - At first, only cas: ontology terms get a shape.
  * - Those cas: shapes will be served from the same URL as the terms themselves
- * - On TTL export, the configurable properties will be added to the ontology declaration.
- * - ... and the configurable links will be added to the package class declaration.
+ * - An aPackage is exported as an owl:Ontology at the package ID, with its metadata,
+ *   configurable properties and links, and import URLs represented as owl:imports.
  * - numeric and boolean values are emitted with quotes, even though Turtle shorthand allows no quotes.
  *
  * ToDo:
@@ -58,8 +58,8 @@ import { owlTypeForItemType } from '../owl-type';
 /**
  * Proxies for the CASCaRA metamodel classes themselves (where itemType === id for the metamodel
  * class instance itself) that must never be targeted/referenced in the generated OWL/SHACL
- * output, because they only define the metamodel itself and are never meant to be instantiated
- * or specialized as a 'normal' configurable property/link.
+ * output, because they only represent the metamodel classes themselves and are never meant
+ * to be instantiated.
  */
 const PROXIES_FOR_CASCARA_TYPES = new Set<TPigId>([
     PigItemType.Enumeration,
@@ -72,8 +72,8 @@ const PROXIES_FOR_CASCARA_TYPES = new Set<TPigId>([
 /**
  * Types for which no SHACL shape is generated and which must never be referenced from another
  * class's SHACL shape (sh:property) or from an owl:Restriction (owl:onProperty):
- * - PROXIES_FOR_CASCARA_TYPES: the root metamodel classes themselves.
- * - cas:linksSource / cas:linksTarget: abstract root Links used only to be specialized by
+ * - PROXIES_FOR_CASCARA_TYPES: abstract metamodel classes for CASCaRA types.
+ * - cas:linksSource / cas:linksTarget: abstract Links used only to be specialized by
  *   concrete (configurable) Link classes; they are not meant to be used as enumeratedSourceLink/
  *   enumeratedTargetLink entries themselves.
  */
@@ -223,14 +223,8 @@ class GetTTL {
         // Add prefix definitions
         ttl += this.xContext(pkg, rdf, options);
 
-        // Add ontology definition
+        // Add the ontology and package metadata under the package's own ID.
         ttl += this.makeOntologyDefinition(pkg, rdf, options);
-
-        // Add package metadata
-        ttl += this.xMetadataForInstances(pkg, rdf, options);
-
-        // End the package metadata triple (no properties follow for packages)
-        ttl += rdf.newLine();
 
         // Add graph items (including metamodel class shapes if requested)
         ttl += this.xGraph(pkg, filterTypes, rdf, options);
@@ -476,13 +470,6 @@ class GetTTL {
         // Add basic metamodel properties (incl. owl:Restriction blank nodes for enumeratedProperty/enumeratedTargetLink)
         ttl += this.xMetadataForClasses(itm, rdf, options);
 
-        // Add owl:Restriction blank nodes for enumeratedProperty as additional rdfs:subClassOf objects
-        let subClassOfStarted = false;
-        ttl += this.xPropertyRestrictions(itm, rdf, options, subClassOfStarted);
-        subClassOfStarted ||= LIB.isArrayWithContent(this.xInheritedEnumeratedIds(itm, 'enumeratedProperty', options?._elementClasses));
-        // Add owl:Restriction blank nodes for enumeratedTargetLink (Entity can only target-link, not source-link)
-        ttl += this.xLinkRestrictions(itm, 'enumeratedTargetLink', rdf, options, subClassOfStarted);
-
         // icon and color (optional)
         if (itm.icon?.value) {
             ttl += rdf.tab1('cas:icon', itm.icon.value, true); // is literal
@@ -515,15 +502,6 @@ class GetTTL {
 
         // Add basic metamodel properties (incl. owl:Restriction blank nodes for enumeratedProperty/enumeratedSourceLink/enumeratedTargetLink)
         ttl += this.xMetadataForClasses(rel, rdf, options);
-
-        // Add owl:Restriction blank nodes for enumeratedProperty as additional rdfs:subClassOf objects
-        let subClassOfStarted = false;
-        ttl += this.xPropertyRestrictions(rel, rdf, options, subClassOfStarted);
-        subClassOfStarted ||= LIB.isArrayWithContent(this.xInheritedEnumeratedIds(rel, 'enumeratedProperty', options?._elementClasses));
-        // Add owl:Restriction blank nodes for enumeratedSourceLink and enumeratedTargetLink
-        ttl += this.xLinkRestrictions(rel, 'enumeratedSourceLink', rdf, options, subClassOfStarted);
-        subClassOfStarted ||= LIB.isArrayWithContent(this.xInheritedEnumeratedIds(rel, 'enumeratedSourceLink', options?._elementClasses));
-        ttl += this.xLinkRestrictions(rel, 'enumeratedTargetLink', rdf, options, subClassOfStarted);
 
         // icon (optional)
         if (rel.icon?.value) {
@@ -819,19 +797,27 @@ class GetTTL {
     ): string {
         let ttl = '';
 
-        // Item ID as subject
-        const subjectId = this.formatTurtleId(pkg.id + '_ontology');
-        ttl += rdf.tab0(subjectId);
-        ttl += rdf.tab1('a', 'owl:Ontology', false); // is reference
+        ttl += rdf.tab0(this.formatTurtleId(pkg.id));
+        ttl += rdf.tab1('a', 'owl:Ontology', false);
+        if (options?.addItemTypes) {
+            ttl += rdf.tab1('cas:itemType', pkg.itemType, true);
+        }
+        ttl += this.xMetadata(pkg, rdf);
 
-        // Add configured properties from the package (e.g., dcterms:contributor, dcterms:license)
         if (LIB.isArrayWithContent(pkg.hasProperty)) {
             ttl += this.xProperties(pkg.hasProperty, rdf, options);
         }
+        if (LIB.isArrayWithContent(pkg.hasTargetLink)) {
+            ttl += this.xLinks(pkg.hasTargetLink, rdf);
+        }
+        if (LIB.isArrayWithContent(pkg.import)) {
+            ttl += rdf.tab1('owl:imports', `<${pkg.import[0]}>`, false);
+            for (const uri of pkg.import.slice(1)) {
+                ttl += rdf.tab2(`<${uri}>`, false);
+            }
+        }
 
-        // Imports (optional) - if the package has contained packages, add them as owl:imports
-
-        ttl += rdf.tab1('owl:versionInfo', DEF.pigVersion, true); // is literal
+        ttl += rdf.tab1('owl:versionInfo', DEF.pigVersion, true);
         ttl += rdf.newLine();
         return ttl;
     }
@@ -917,7 +903,7 @@ class GetTTL {
     }
 
     /**
-     * Wrapper for instances (APackage, AnEntity, ARelationship)
+     * Wrapper for entity and relationship instances.
      * Adds instance-specific properties like instanceOf
      * @param itm - Instance item
      * @param rdf - CToTtl instance for building Turtle output
@@ -925,7 +911,7 @@ class GetTTL {
      * @returns Turtle representation of instance metadata
      */
     private static xMetadataForInstances(
-        itm: APackage | AnEntity | ARelationship,
+        itm: AnEntity | ARelationship,
         rdf: CToTtl,
         options?: { addItemTypes?: boolean }
     ): string {

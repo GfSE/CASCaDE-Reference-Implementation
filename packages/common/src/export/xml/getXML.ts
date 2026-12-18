@@ -171,6 +171,12 @@ class GetXML {
             xml += `${i1}<dcterms:modified>${pkg.modified}</dcterms:modified>\n`;
         }
 
+        if (pkg.import) {
+            for (const uri of pkg.import) {
+                xml += `${i1}<cas:import>${this.escapeXmlText(uri)}</cas:import>\n`;
+            }
+        }
+
         // hasProperty - configurable properties (e.g. dcterms:contributor, dcterms:license)
         if (LIB.isArrayWithContent(pkg.hasProperty)) {
             xml += this.xProperties(pkg.hasProperty, i1);

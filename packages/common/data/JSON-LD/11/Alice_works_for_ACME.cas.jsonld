@@ -1,6 +1,6 @@
 {
   "@context": {
-    "cas": "https://product-information-graph.org/ontology/2026-05-08/metamodel#",
+    "cas": "https://product-information-graph.org/semantic-infrastructure/2026-12-17/",
     "d": "https://alice.org/data#",
     "dcterms": "http://purl.org/dc/terms/",
     "o": "https://alice.org/ontology#",
@@ -8,7 +8,7 @@
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "schema": "http://schema.org/",
     "sh": "http://www.w3.org/ns/shacl#",
-    "skos": "https://www.w3.org/TR/skos-reference/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
     "xs": "http://www.w3.org/2001/XMLSchema#"
   },
   "@id": "d:Alice_works_for_ACME",

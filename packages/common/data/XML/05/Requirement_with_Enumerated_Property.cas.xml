@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <cas:aPackage
-    xmlns:cas="https://product-information-graph.org/ontology/2026-05-08/metamodel#"
+    xmlns:cas="https://product-information-graph.org/semantic-infrastructure/2026-12-17/"
     xmlns:dcterms="http://purl.org/dc/terms/"
-    xmlns:skos="https://www.w3.org/TR/skos-reference/"
+    xmlns:skos="http://www.w3.org/2004/02/skos/core#"
     xmlns:owl="http://www.w3.org/2002/07/owl#"
     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
     xmlns:FMC="http://fmc-modeling.org#"
@@ -17,7 +17,7 @@
 
     <dcterms:title>Requirement with Enumerated Property</dcterms:title>
     <dcterms:modified>2026-04-08T08:14:32.015Z</dcterms:modified>
-    <cas:import>https://product-information-graph.org/semantic-infrastructure/2026-12-07/CASCaRA-Semantic-Infrastructure.cas.xml.zip</cas:import>
+    <cas:import>https://product-information-graph.org/semantic-infrastructure/2026-12-17/CASCaRA_Semantic_Infrastructure.cas.xml.zip</cas:import>
 	<cas:aProperty rdf:type="dcterms:contributor">
 		<value>mailto:oskar.dungern@gfse.org</value>
 	</cas:aProperty>
